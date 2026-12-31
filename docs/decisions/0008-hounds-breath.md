@@ -33,6 +33,15 @@ One skill level, for empty seats and dropped players alike. A bot does not notic
 
 They think at random moments, about eight times a second. When they took turns in seat order, the last seat won 23% of rounds instead of 25%.
 
+## The room
+
+`src/server/round.ts` runs one round, from the Ready screen to the last place, and sends about 30 snapshots a second.
+
+- **It lives in memory only.** A storage write holds back every message until it lands. The room writes once when a round starts, with a time to start it again. If a restart loses the round, the first message, the first player back or that time starts a new one.
+- **Inputs wait in line, one per tick.** Two at once is a hiccup in the network, so the second waits. More than two is the end of a freeze, which the hero has already walked through, so they count as one and no dash or strike is lost.
+- **Every snapshot is the whole state** plus what happened since the last one. Rounded to three decimals it is about 1.2 KB.
+- **A client should stop sending while its tab is hidden.** Browsers slow a hidden tab down to about one message a second, which is just enough to keep the bot from taking over.
+
 ## The code
 
 It is in `src/shared/minigames/hound/`, and every number that changes how it feels is in `tuning.ts`.
@@ -42,7 +51,7 @@ It is in `src/shared/minigames/hound/`, and every number that changes how it fee
 - **`predict` moves one hero alone**, with the same code as the real round. A client uses it for its own hero, and leaves hits and new attacks to the server.
 - **`step` returns events**: who shoved whom, who burned, who fell and who went out. Every screen shows the same sparks for the right heroes.
 - **`results` gives each place** its hearts, how long it lasted and whether a coin flip decided it.
-- **Every snapshot also carries, per seat, the number of the last input the room used**, so a client can replay the ones after it. That is part of the network message, not of the rules, and so are the events of every tick since the snapshot before.
+- **Every snapshot carries, per seat, the number of the last input the room used**, so a client can replay the ones after it.
 - **A bot only reads the state**, so a seat can switch between a player and a bot on any tick.
 
 `npm run sim:hound` plays rounds between four bots. They are only a rough guide to how four people will play:

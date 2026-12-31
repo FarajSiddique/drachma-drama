@@ -3,7 +3,7 @@ import type { Action } from "../../shared/board/actions.ts";
 import { CLOSE, type ClientMessage, type ServerMessage } from "../../shared/protocol.ts";
 import { jumpTo, open, playNext } from "../match/playback.ts";
 import { read, write } from "../storage.ts";
-import { mySeat, room, status } from "./room.ts";
+import { mySeat, room, round, status } from "./room.ts";
 
 let socket: ReconnectingWebSocket | null = null;
 
@@ -35,7 +35,7 @@ export function disconnect(): void {
   socket = null;
   ws?.close();
   status.value = "connecting";
-  room.value = mySeat.value = null;
+  room.value = mySeat.value = round.value = null;
   jumpTo(null);
 }
 
@@ -48,13 +48,22 @@ function receive(message: ServerMessage, tokenKey: string): void {
     case "room":
       room.value = message.room;
       status.value = "open";
-      if (!message.room.playing) jumpTo(null);
+      if (!message.room.playing) {
+        round.value = null;
+        jumpTo(null);
+      }
       break;
     case "match":
+      round.value = null;
       jumpTo(message);
       break;
     case "played":
       playNext(message, mySeat.value);
+      break;
+    case "round":
+      // Until the arena is drawn there is nothing to get ready for. Bots play, because no input is sent.
+      if (message.round.kind === "ready" && round.value?.kind !== "ready") send({ type: "ready" });
+      round.value = message.round;
       break;
   }
 }
