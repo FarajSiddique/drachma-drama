@@ -1,11 +1,20 @@
-import { BufferGeometry, Mesh, PerspectiveCamera, Raycaster, Scene, Vector3, type Object3D } from "three";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Mesh,
+  PerspectiveCamera,
+  Raycaster,
+  Scene,
+  Vector3,
+  type Object3D,
+} from "three";
 import { beforeAll, expect, test, vi } from "vitest";
 import { CameraRig } from "../../src/client/board/camera.ts";
 import { place } from "../../src/client/board/places.ts";
 import { scenery, theHound } from "../../src/client/board/scenery.ts";
 import { SpaceKit, SpaceModel } from "../../src/client/board/space.ts";
 import { Hero } from "../../src/client/scene/hero.ts";
-import { isSkinned } from "../../src/client/scene/kinds.ts";
+import { isMesh, isSkinned } from "../../src/client/scene/kinds.ts";
 import { addModel } from "../../src/client/scene/models.ts";
 import type { MatchState } from "../../src/shared/board/match.ts";
 import { createMatch } from "../../src/shared/board/rules.ts";
@@ -50,6 +59,20 @@ function still(figure: Object3D): Mesh {
   return new Mesh(new BufferGeometry().setFromPoints(points).setIndex(skin.geometry.index));
 }
 
+/** 300 triangles, as numbers. */
+const PIECE = 300 * 9;
+/** A mesh in small pieces. A ray skips a piece it does not come near, but checks every triangle of one it does. */
+function pieces(mesh: Mesh): Mesh[] {
+  const { geometry } = mesh;
+  const flat = (geometry.index ? geometry.toNonIndexed() : geometry).getAttribute("position").array;
+  return Array.from({ length: Math.ceil(flat.length / PIECE) }, (_, i) => {
+    const part = new BufferAttribute(flat.slice(i * PIECE, (i + 1) * PIECE), 3);
+    const piece = new Mesh(new BufferGeometry().setAttribute("position", part), mesh.material);
+    piece.applyMatrix4(mesh.matrixWorld);
+    return piece;
+  });
+}
+
 /** Everything that could be in the way when every shrine is a temple. */
 function fullBoard(match: MatchState): Scene {
   const scene = new Scene().add(...scenery(), still(theHound().root));
@@ -60,7 +83,13 @@ function fullBoard(match: MatchState): Scene {
     scene.add(model.root);
   });
   scene.updateMatrixWorld(true);
-  return scene;
+  const meshes: Mesh[] = [];
+  scene.traverse((o) => {
+    if (isMesh(o)) meshes.push(o);
+  });
+  const board = new Scene().add(...meshes.flatMap(pieces));
+  board.updateMatrixWorld(true);
+  return board;
 }
 
 test("the close view shows the hero whose turn it is, on every space", () => {
