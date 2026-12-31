@@ -49,3 +49,5 @@ The first rooms after a first deploy can fail inside Cloudflare. Creating one is
 
 - `ui/match/board.tsx` is a flat board. The 3D one replaces it.
 - A minigame shows only its name and everyone's hearts. The browser is ready at once and sends no input, so bots play for everyone.
+
+  ![Hearts during the round, then the places](../hound-stand-in.webp)
