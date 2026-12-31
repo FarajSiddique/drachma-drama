@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { takePicture } from "./picture.ts";
 
 /** Two friends in one room, with bots in the other two seats, and the match started. */
 async function startMatch(browser: Browser, errors: string[]): Promise<[Page, Page]> {
@@ -76,7 +77,7 @@ test("two friends and two bots play, watch each other, reload and end the match"
   await Promise.all([ada, ben].map((page) => playUntil(page, inRoundTwo)));
   await whoRolls(ada, ben);
   await expect.poll(async () => JSON.stringify(await money(ada))).toBe(JSON.stringify(await money(ben)));
-  await ada.screenshot({ path: info.outputPath("1-round-two.png") });
+  await takePicture(ada, info, "1-round-two");
 
   // a reload lands in the same match
   await ben.reload();
