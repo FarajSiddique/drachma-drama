@@ -40,7 +40,7 @@ function playRound(): Result {
     seconds: state.tick / TICK_RATE,
     firstOut: outs[0] ?? houndRules.duration,
     timeUp: outs.length < SEATS.length - 1,
-    winner: houndRules.ranking(state, random)[0],
+    winner: houndRules.results(state, random)[0]?.seat,
     falls,
     shoves,
   };

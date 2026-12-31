@@ -1,4 +1,5 @@
 import type { Seat } from "../../heroes.ts";
+import type { Placed } from "../minigame.ts";
 import { HOUND } from "./tuning.ts";
 
 export interface Spot {
@@ -49,16 +50,34 @@ export type Attack =
   | (AttackBase & { kind: "lane"; head: number; angle: number; width: number; length: number })
   | (AttackBase & { kind: "rock"; radius: number });
 
+export type Fighters = [Fighter, Fighter, Fighter, Fighter];
+
 /** One round as plain data. Safe to show to everyone. */
 export interface HoundState {
   tick: number;
   /** By seat. */
-  fighters: [Fighter, Fighter, Fighter, Fighter];
+  fighters: Fighters;
   attacks: Attack[];
   /** How many times the hound has attacked. */
   volleys: number;
   nextVolleyAt: number;
   nextAttackId: number;
+}
+
+/** What happened to someone in one tick. Everything else can be seen in the state. */
+export type HoundEvent =
+  /** `by` has more than one seat when several strikes land together. */
+  | { kind: "shoved"; seat: Seat; by: Seat[] }
+  | { kind: "burned"; seat: Seat; by: Attack["kind"] }
+  /** Over the edge. The heart is lost on coming back. */
+  | { kind: "fell"; seat: Seat }
+  /** Lost the last heart, right after a burn or on coming back from a fall. */
+  | { kind: "out"; seat: Seat };
+
+export interface HoundPlace extends Placed {
+  hearts: number;
+  /** How long they lasted. The whole round for anyone still in at the end. */
+  seconds: number;
 }
 
 export const isOut = (f: Fighter): boolean => f.doing.kind === "out";

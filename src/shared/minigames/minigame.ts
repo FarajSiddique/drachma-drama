@@ -18,22 +18,32 @@ export interface Input {
   strike: boolean;
 }
 
+/** One seat's line on the results card. */
+export interface Placed {
+  seat: Seat;
+  /** Level with someone, so a coin flip decided which of them came first. */
+  tied: boolean;
+}
+
 /**
  * One minigame's rules. The server runs it for real, and the client runs the same code to predict its own hero.
  * State is plain data. Randomness comes from `random`, never Math.random, so tests can repeat a round.
  */
-export interface MinigameRules<State> {
+export interface MinigameRules<State, Event, Place extends Placed> {
   id: MinigameId;
   /** Seconds. */
   duration: number;
   create(random: Random): State;
-  /** Advance one tick of 1 / TICK_RATE seconds. Does nothing once the round is over. */
-  step(state: State, inputs: Record<Seat, Input>, random: Random): void;
+  /**
+   * Advance one tick of 1 / TICK_RATE seconds, and say who did what to whom, for sparks and sounds.
+   * Does nothing once the round is over.
+   */
+  step(state: State, inputs: Record<Seat, Input>, random: Random): Event[];
   /** Advance one tick for one hero alone, with nothing that depends on chance or on what others press. */
   predict(state: State, seat: Seat, input: Input): void;
   /** Only reads the state, so any seat can switch between a player and a bot on any tick. */
   bot(state: State, seat: Seat, random: Random): Input;
   over(state: State): boolean;
-  /** Seats from first place to last. Ties are settled by `random`, so call it once per round. */
-  ranking(state: State, random: Random): Seat[];
+  /** From first place to last. Ties are settled by `random`, so call it once per round. */
+  results(state: State, random: Random): Place[];
 }

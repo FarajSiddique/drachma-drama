@@ -1,5 +1,6 @@
 import { TICK_RATE, ticks, type Input } from "../minigame.ts";
-import { distance, edge, isStanding, isUntouchable, type Fighter } from "./state.ts";
+import { SEATS } from "../../heroes.ts";
+import { distance, edge, isStanding, isUntouchable, type Fighter, type Fighters, type HoundEvent } from "./state.ts";
 import { HOUND } from "./tuning.ts";
 
 const { arena, body, burn, dash, drag, fall, shove, strike, walk } = HOUND;
@@ -57,17 +58,23 @@ export function act(f: Fighter, input: Input, tick: number): void {
 const isLanding = ({ doing }: Fighter, tick: number): boolean => doing.kind === "strike" && doing.landsAt === tick;
 
 /** All strikes landing this tick count at once, so two heroes can shove each other and no seat goes first. */
-export function landStrikes(fighters: readonly Fighter[], tick: number): void {
-  const strikers = fighters.filter((f) => isLanding(f, tick));
-  for (const target of fighters) {
+export function landStrikes(fighters: Fighters, tick: number): HoundEvent[] {
+  const events: HoundEvent[] = [];
+  const strikers = SEATS.filter((s) => isLanding(fighters[s], tick));
+  for (const seat of SEATS) {
+    const target = fighters[seat];
     if (isUntouchable(target, tick) || target.shovableFrom > tick) continue;
-    const by = strikers.filter((f) => f !== target && inReach(f, target));
+    const by = strikers.filter((s) => s !== seat && inReach(fighters[s], target));
     if (by.length === 0) continue;
     const away = (axis: "x" | "z"): number =>
-      by.reduce((sum, f) => sum + (target[axis] - f[axis]) / Math.max(distance(f, target), 0.001), 0);
+      by
+        .map((s) => fighters[s])
+        .reduce((sum, f) => sum + (target[axis] - f[axis]) / Math.max(distance(f, target), 0.001), 0);
     knock(target, [away("x"), away("z")], shove, tick);
     target.shovableFrom = tick + ticks(shove.again);
+    events.push({ kind: "shoved", seat, by });
   }
+  return events;
 }
 
 function inReach(striker: Fighter, target: Fighter): boolean {
@@ -110,16 +117,17 @@ export function pushApart(fighters: readonly Fighter[]): void {
   }
 }
 
-/** Stops a hero at the edge, unless they were knocked hard enough to go over it. */
-export function holdAtEdge(f: Fighter, tick: number): void {
+/** Stops a hero at the edge. True if they were knocked hard enough to go over it instead. */
+export function holdAtEdge(f: Fighter, tick: number): boolean {
   const e = edge(f);
-  if (e <= 1 || !isStanding(f)) return;
+  if (e <= 1 || !isStanding(f)) return false;
   if (f.doing.kind === "stun" && Math.hypot(f.kx, f.kz) > fall.speed) {
     f.doing = { kind: "fall", until: tick + ticks(fall.time) };
-  } else {
-    f.x /= e;
-    f.z = arena.middle + (f.z - arena.middle) / e;
+    return true;
   }
+  f.x /= e;
+  f.z = arena.middle + (f.z - arena.middle) / e;
+  return false;
 }
 
 /** A fall always costs a heart, even right after a burn. */
@@ -132,11 +140,12 @@ function climbBack(f: Fighter, tick: number): void {
   loseHeart(f, tick);
 }
 
-/** Hit by fire or a rock, and thrown in this direction. */
-export function hurt(f: Fighter, direction: [number, number], tick: number): void {
-  if (isUntouchable(f, tick)) return;
+/** Hit by fire or a rock, and thrown in this direction. False if nothing can touch them right now. */
+export function hurt(f: Fighter, direction: [number, number], tick: number): boolean {
+  if (isUntouchable(f, tick)) return false;
   knock(f, direction, burn, tick);
   loseHeart(f, tick);
+  return true;
 }
 
 function loseHeart(f: Fighter, tick: number): void {

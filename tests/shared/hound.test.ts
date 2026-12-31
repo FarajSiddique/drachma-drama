@@ -2,7 +2,14 @@ import { expect, test } from "vitest";
 import type { Random } from "../../src/shared/board/chance.ts";
 import { SEATS, type Seat } from "../../src/shared/heroes.ts";
 import { houndRules as rules } from "../../src/shared/minigames/hound/rules.ts";
-import { edge, isOut, type Attack, type Fighter, type HoundState } from "../../src/shared/minigames/hound/state.ts";
+import {
+  edge,
+  isOut,
+  type Attack,
+  type Fighter,
+  type HoundEvent,
+  type HoundState,
+} from "../../src/shared/minigames/hound/state.ts";
 import { ticks, type Input } from "../../src/shared/minigames/minigame.ts";
 import { botInputs, seeded } from "./play.ts";
 
@@ -20,14 +27,13 @@ function quiet(placed: Partial<Record<Seat, Partial<Fighter>>> = {}): HoundState
   for (const s of SEATS) Object.assign(state.fighters[s], spots[s], placed[s]);
   return state;
 }
-function play(state: HoundState, pressed: Pressed, seconds: number): void {
+function play(state: HoundState, pressed: Pressed, seconds: number): HoundEvent[] {
   const inputs = { 0: IDLE, 1: IDLE, 2: IDLE, 3: IDLE, ...pressed };
-  for (let i = 0; i < ticks(seconds); i++) rules.step(state, inputs, middle);
+  return Array.from({ length: ticks(seconds) }, () => rules.step(state, inputs, middle)).flat();
 }
 /** Presses it for one tick, then lets go and waits. */
-function tap(state: HoundState, pressed: Pressed, seconds: number): void {
-  play(state, pressed, 1 / 30);
-  play(state, {}, seconds);
+function tap(state: HoundState, pressed: Pressed, seconds: number): HoundEvent[] {
+  return [...play(state, pressed, 1 / 30), ...play(state, {}, seconds)];
 }
 /** Fire across the middle of the arena, from left to right. */
 function fire(state: HoundState, lands: number, extra: Partial<Attack> = {}): void {
@@ -39,8 +45,31 @@ function fire(state: HoundState, lands: number, extra: Partial<Attack> = {}): vo
 function rock(state: HoundState, x: number, z: number): void {
   fire(state, 0, { kind: "rock", x, z, radius: 2.1 });
 }
+const ranking = (state: HoundState, random = middle): Seat[] => rules.results(state, random).map((p) => p.seat);
 const hearts = (state: HoundState): number[] => state.fighters.map((f) => f.hearts);
 const out = (at: number): Partial<Fighter> => ({ hearts: 0, doing: { kind: "out", at } });
+
+test("every screen is told who shoved whom, who fell, who burned and who went out", () => {
+  const state = quiet({ 0: { x: 8, z: 1.2 }, 1: { x: 9.6, z: 2, hearts: 1 }, 2: { x: 8, z: 2.8 }, 3: { x: -3, z: 2 } });
+  const strike: Input = { ...RIGHT, strike: true };
+  expect(tap(state, { 0: strike, 2: strike }, 1)).toEqual([
+    { kind: "shoved", seat: 1, by: [0, 2] },
+    { kind: "fell", seat: 1 },
+    { kind: "out", seat: 1 },
+  ]);
+  rock(state, -4, 2);
+  expect(play(state, {}, 0.5)).toEqual([{ kind: "burned", seat: 3, by: "rock" }]);
+});
+
+test("the results say how long everyone lasted, their hearts and which places were a coin flip", () => {
+  const state = quiet({ 0: out(600), 1: { hearts: 2 }, 2: out(600), 3: out(900) });
+  state.tick = 900;
+  const [first, second, ...rest] = rules.results(state, middle);
+  expect(first).toEqual({ seat: 1, tied: false, hearts: 2, seconds: 30 });
+  expect(second).toEqual({ seat: 3, tied: false, hearts: 0, seconds: 30 });
+  expect(rest).toHaveLength(2);
+  for (const p of rest) expect(p).toMatchObject({ tied: true, hearts: 0, seconds: 20 });
+});
 
 test("everyone starts with three hearts, and who gets the outer spots is random", () => {
   const starts = Array.from({ length: 40 }, (_, seed) => rules.create(seeded(seed)));
@@ -169,7 +198,7 @@ test("losing the third heart puts you out, and the last hero standing ends the r
   play(state, {}, 0.2);
   expect(isOut(state.fighters[3])).toBe(true);
   expect(rules.over(state)).toBe(true);
-  expect(rules.ranking(state, middle)).toEqual([2, 3, 0, 1]);
+  expect(ranking(state)).toEqual([2, 3, 0, 1]);
 });
 
 test("time runs out after 55 seconds, and hearts decide", () => {
@@ -179,14 +208,14 @@ test("time runs out after 55 seconds, and hearts decide", () => {
   play(state, {}, 1);
   expect(rules.over(state)).toBe(true);
   expect(state.tick).toBe(55 * 30);
-  expect(rules.ranking(state, middle)).toEqual([1, 3, 0, 2]);
+  expect(ranking(state)).toEqual([1, 3, 0, 2]);
 });
 
 test("a tie is a coin flip, and shoves do not count", () => {
   const state = quiet({ 0: { x: 0, z: 2 }, 1: { x: 1.5, z: 2 }, 2: out(500), 3: out(500) });
   tap(state, { 0: { ...RIGHT, strike: true } }, 1);
   const random = seeded(1);
-  const rankings = Array.from({ length: 400 }, () => rules.ranking(state, random));
+  const rankings = Array.from({ length: 400 }, () => ranking(state, random));
   for (const [place, seat] of [
     [0, 0],
     [0, 1],

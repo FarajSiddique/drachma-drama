@@ -2,7 +2,7 @@ import { pick, type Random } from "../../board/chance.ts";
 import { SEATS } from "../../heroes.ts";
 import { TICK_RATE, ticks } from "../minigame.ts";
 import { hurt } from "./fighters.ts";
-import { covers, edge, isOut, type Attack, type HoundState, type Spot } from "./state.ts";
+import { covers, edge, isOut, type Attack, type HoundEvent, type HoundState, type Spot } from "./state.ts";
 import { HOUND } from "./tuning.ts";
 
 const { arena, attack } = HOUND;
@@ -109,15 +109,20 @@ function common(
 }
 
 /** Hurts everyone standing in fire or under a rock, then clears what is finished. */
-export function burnAll(state: HoundState, random: Random): void {
+export function burnAll(state: HoundState, random: Random): HoundEvent[] {
+  const events: HoundEvent[] = [];
   const { tick } = state;
   for (const a of state.attacks) {
     if (tick < a.landsAt + ticks(attack.grace) || tick >= a.endsAt) continue;
-    for (const f of state.fighters) {
+    for (const seat of SEATS) {
+      const f = state.fighters[seat];
       if (!covers(a, f, MARGIN)) continue;
       // Rocks throw you away from where they land. Fire throws you down the screen, a little to one side.
-      hurt(f, a.kind === "rock" ? [f.x - a.x, f.z - a.z] : [Math.cos(a.angle) * (random() - 0.5), 1], tick);
+      const away: [number, number] =
+        a.kind === "rock" ? [f.x - a.x, f.z - a.z] : [Math.cos(a.angle) * (random() - 0.5), 1];
+      if (hurt(f, away, tick)) events.push({ kind: "burned", seat, by: a.kind });
     }
   }
   state.attacks = state.attacks.filter((a) => a.endsAt > tick);
+  return events;
 }

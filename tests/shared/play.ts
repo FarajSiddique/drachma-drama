@@ -50,7 +50,11 @@ export function playBots(random: Random): BotMatch {
 }
 
 /** What four bots press this tick. */
-export const botInputs = <State>(rules: MinigameRules<State>, state: State, random: Random): Record<Seat, Input> => ({
+export const botInputs = <State>(
+  rules: Pick<MinigameRules<State, never, never>, "bot">,
+  state: State,
+  random: Random,
+): Record<Seat, Input> => ({
   0: rules.bot(state, 0, random),
   1: rules.bot(state, 1, random),
   2: rules.bot(state, 2, random),

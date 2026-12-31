@@ -1,10 +1,10 @@
 import { shuffle, type Random } from "../../board/chance.ts";
 import { SEATS, type Seat } from "../../heroes.ts";
-import { ticks, type MinigameRules } from "../minigame.ts";
+import { TICK_RATE, ticks, type MinigameRules } from "../minigame.ts";
 import { burnAll, launch } from "./attacks.ts";
 import { botInput } from "./bot.ts";
 import { act, createFighter, holdAtEdge, landStrikes, move, pushApart } from "./fighters.ts";
-import { isOut, type HoundState } from "./state.ts";
+import { isOut, type HoundEvent, type HoundPlace, type HoundState } from "./state.ts";
 import { HOUND } from "./tuning.ts";
 
 const LAST_TICK = ticks(HOUND.duration);
@@ -18,6 +18,12 @@ function lasted({ fighters }: HoundState, seat: Seat): number {
   return doing.kind === "out" ? doing.at : LAST_TICK + 1;
 }
 
+/** Above 0 if `a` did better than `b`, and 0 if they are level. */
+function ahead(state: HoundState, a: Seat, b: Seat): number {
+  const longer = lasted(state, a) - lasted(state, b);
+  return longer === 0 ? state.fighters[a].hearts - state.fighters[b].hearts : longer;
+}
+
 function place(random: Random): HoundState["fighters"] {
   // The outer two are closer to the edge, so who gets them is random.
   const [a = 0, b = 0, c = 0, d = 0] = shuffle([-5.1, -1.7, 1.7, 5.1], random);
@@ -25,7 +31,7 @@ function place(random: Random): HoundState["fighters"] {
 }
 
 /** Survive the three-headed hound: dodge its fire and falling rock, and shove rivals into both. */
-export const houndRules: MinigameRules<HoundState> = {
+export const houndRules: MinigameRules<HoundState, HoundEvent, HoundPlace> = {
   id: "hound",
   duration: HOUND.duration,
   create: (random) => ({
@@ -38,16 +44,18 @@ export const houndRules: MinigameRules<HoundState> = {
   }),
   /** Each stage finishes for all four heroes before the next begins, so no seat has the first move. */
   step(state, inputs, random) {
-    if (over(state)) return;
+    if (over(state)) return [];
     state.tick++;
     const { fighters, tick } = state;
     if (tick >= state.nextVolleyAt) launch(state, random);
     for (const seat of SEATS) act(fighters[seat], inputs[seat], tick);
-    landStrikes(fighters, tick);
+    const events = landStrikes(fighters, tick);
     for (const f of fighters) move(f);
     pushApart(fighters);
-    for (const f of fighters) holdAtEdge(f, tick);
-    burnAll(state, random);
+    for (const seat of SEATS) if (holdAtEdge(fighters[seat], tick)) events.push({ kind: "fell", seat });
+    events.push(...burnAll(state, random));
+    for (const seat of SEATS) if (lasted(state, seat) === tick) events.push({ kind: "out", seat });
+    return events;
   },
   predict(state, seat, input) {
     state.tick++;
@@ -58,9 +66,14 @@ export const houndRules: MinigameRules<HoundState> = {
   },
   bot: botInput,
   over,
-  /** Whoever lasted longest, then whoever has more hearts left. Sorting keeps the order of ties, so each line only decides what the next one leaves level. */
-  ranking: (state, random) =>
-    shuffle(SEATS, random)
-      .toSorted((a, b) => state.fighters[b].hearts - state.fighters[a].hearts)
-      .toSorted((a, b) => lasted(state, b) - lasted(state, a)),
+  /** Whoever lasted longest, then whoever has more hearts left. Shuffling before a stable sort settles ties. */
+  results(state, random) {
+    const order = shuffle(SEATS, random).toSorted((a, b) => ahead(state, b, a));
+    return order.map((seat) => ({
+      seat,
+      tied: SEATS.some((s) => s !== seat && ahead(state, s, seat) === 0),
+      hearts: state.fighters[seat].hearts,
+      seconds: Math.min(lasted(state, seat), state.tick) / TICK_RATE,
+    }));
+  },
 };
