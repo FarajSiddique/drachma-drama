@@ -15,6 +15,8 @@ npm install
 npm run dev      # http://localhost:5190
 ```
 
+A git worktree gets a port of its own instead, so several branches can run at once. `npm run dev` prints it.
+
 | Command          | What it does                                                                   |
 | ---------------- | ------------------------------------------------------------------------------ |
 | `npm run check`  | Formatting, lint and types. Also runs before every commit                      |
@@ -26,7 +28,7 @@ npm run dev      # http://localhost:5190
 
 To see the 3D board without playing, open `/dev/board` on the dev server. It has sample matches and both views, and is not part of the build.
 
-To try the API by hand, open `bruno/` in Bruno. Or start the dev server and run `npx @usebruno/cli run rooms --env local` from that folder.
+To try the API by hand, open `bruno/` in Bruno. Or start the dev server and run `npx @usebruno/cli run rooms --env local` from that folder. In a worktree, add `--env-var base=<the address npm run dev prints>`.
 
 ## Where things live
 
