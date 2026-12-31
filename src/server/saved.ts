@@ -2,6 +2,7 @@ import { actor, type MatchState } from "../shared/board/match.ts";
 import { botMs, PACE } from "../shared/board/pace.ts";
 import type { BoardId } from "../shared/boards/boards.ts";
 import type { Seat } from "../shared/heroes.ts";
+import { houndRules } from "../shared/minigames/hound/rules.ts";
 
 /** A room with nobody connected for this long is deleted. */
 export const IDLE_MS = 6 * 60 * 60 * 1000;
@@ -30,9 +31,17 @@ export interface Playing {
   step: number;
   /** When every screen has shown what happened so far. */
   opensAt: number;
+  /**
+   * When to start the minigame again, in case a restart lost it. Null until it first starts. Rounds are not saved, and
+   * this is late enough that a round which is still running never sees it.
+   */
+  retryAt: number | null;
   /** Every person has been gone long enough that nobody is watching. */
   paused: boolean;
 }
+
+/** Longer than any round lasts. */
+export const ROUND_MS = PACE.ready + PACE.countdown + houndRules.duration * 1000 + 10_000;
 
 export const closesAt = ({ opensAt }: Playing): number => opensAt + PACE.choice;
 
@@ -41,7 +50,7 @@ export function nextMove({ players }: Saved, playing: Playing): { at: number; by
   const { match, opensAt, paused } = playing;
   if (paused || match.phase.kind === "over") return null;
   const seat = actor(match);
-  if (seat === null) return { at: opensAt + PACE.minigameIntro, by: "bot" };
+  if (seat === null) return { at: playing.retryAt ?? opensAt + PACE.minigameIntro, by: "bot" };
   const player = players[seat];
   if (!player) return { at: opensAt + botMs(match.phase), by: "bot" };
   if (!player.away?.covered) return { at: closesAt(playing), by: "clock" };
@@ -73,4 +82,9 @@ export function withCovers(room: Saved, now: number, isHere: (seat: Seat) => boo
 }
 
 /** Starts the current choice again with a full clock. */
-export const restartClock = (playing: Playing, opensAt: number): Playing => ({ ...playing, opensAt, paused: false });
+export const restartClock = (playing: Playing, opensAt: number): Playing => ({
+  ...playing,
+  opensAt,
+  retryAt: null,
+  paused: false,
+});

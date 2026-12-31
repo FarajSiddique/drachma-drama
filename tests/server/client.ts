@@ -3,7 +3,13 @@ import { exports } from "cloudflare:workers";
 import { parse } from "valibot";
 import { expect, vi } from "vitest";
 import type { Action } from "../../src/shared/board/actions.ts";
-import { CreatedRoom, type ClientMessage, type RoomView, type ServerMessage } from "../../src/shared/protocol.ts";
+import {
+  CreatedRoom,
+  type ClientMessage,
+  type RoomView,
+  type RoundView,
+  type ServerMessage,
+} from "../../src/shared/protocol.ts";
 
 export const url = (path: string): string => `https://game.test/api/rooms${path}`;
 
@@ -24,6 +30,8 @@ export class Client {
   /** The snapshot from joining or starting, then everything played since. */
   start: Match | null = null;
   played: Played[] = [];
+  /** Everything sent about minigames. */
+  rounds: RoundView[] = [];
   private readonly socket: WebSocket;
   private constructor(socket: WebSocket) {
     this.socket = socket;
@@ -32,6 +40,7 @@ export class Client {
       if (message.type === "room") this.room = message.room;
       else if (message.type === "seated") [this.seat, this.token] = [message.seat, message.token];
       else if (message.type === "played") this.played.push(message);
+      else if (message.type === "round") this.rounds.push(message.round);
       else [this.start, this.played] = [message, []];
     });
     socket.addEventListener("close", (event) => {
@@ -73,15 +82,24 @@ export class Client {
 }
 
 const realNow = Date.now.bind(Date);
-let ahead = 0;
-/** Call before each test that uses `skipTo` or `nextAlarm`. */
+const realTimeout = globalThis.setTimeout.bind(globalThis);
+/** The room's clock read `game` when the real one read `real`, and runs `rate` times as fast since. */
+let clock = { real: 0, game: 0, rate: 1 };
+const gameNow = (): number => clock.game + (realNow() - clock.real) * clock.rate;
+/** Call before each test that uses `skip` or `nextAlarm`. */
 export function controlTime(): void {
-  ahead = 0;
-  vi.spyOn(Date, "now").mockImplementation(() => realNow() + ahead);
+  clock = { real: realNow(), game: realNow(), rate: 1 };
+  vi.spyOn(Date, "now").mockImplementation(gameNow);
+  vi.spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms = 0) =>
+    realTimeout(run, ms / clock.rate)) as typeof setTimeout);
+}
+/** Runs the room's clock and timers this many times faster, so a minigame takes seconds. Every tick still happens. */
+export function setSpeed(rate: number): void {
+  clock = { real: realNow(), game: gameNow(), rate };
 }
 /** Moves the clock forward and wakes the room, as its alarm would. */
 export async function skip(code: string, ms: number): Promise<void> {
-  ahead += ms;
+  clock.game += ms;
   await runDurableObjectAlarm(exports.Room.getByName(code));
 }
 /** Moves the clock to whatever the room is waiting for. Returns how long that was. */

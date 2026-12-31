@@ -34,7 +34,8 @@ async function playUntil(page: Page, done: (page: Page) => Promise<boolean>): Pr
 }
 
 test("two friends and two bots play, watch each other, reload and end the match", async ({ browser }, info) => {
-  test.setTimeout(180_000);
+  // a minigame takes most of a minute, and round one can have several
+  test.setTimeout(400_000);
   const errors: string[] = [];
   const [ada, ben] = await startMatch(browser, errors);
   await expect(ada.getByText("Round 1 of 10")).toBeVisible();

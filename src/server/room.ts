@@ -1,6 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
 import { botAction } from "../shared/board/bot.ts";
-import { shuffle } from "../shared/board/chance.ts";
 import { actor } from "../shared/board/match.ts";
 import { PACE, playedMs } from "../shared/board/pace.ts";
 import { createMatch, finishMinigame, play, type Played } from "../shared/board/rules.ts";
@@ -15,12 +14,14 @@ import {
   type RoomView,
   type ServerMessage,
 } from "../shared/protocol.ts";
+import { Round } from "./round.ts";
 import {
   closesAt,
   IDLE_MS,
   nextAlarm,
   nextMove,
   restartClock,
+  ROUND_MS,
   withCovers,
   type Player,
   type Playing,
@@ -35,6 +36,8 @@ type Message<T extends ClientMessage["type"]> = Extract<ClientMessage, { type: T
  */
 export class Room extends DurableObject {
   private saved: Saved | undefined = this.ctx.storage.kv.get<Saved>("room");
+  /** The minigame being played. Only in memory, so a restart starts it again. */
+  private round: Round | null = null;
 
   /** False if the code is already taken. */
   async create(code: string): Promise<boolean> {
@@ -78,6 +81,8 @@ export class Room extends DurableObject {
     if (message.type === "join") {
       if (seat === null) this.join(socket, room, message);
     } else if (seat === null) socket.close(CLOSE.invalid, "Join first");
+    else if (message.type === "input") this.currentRound(room)?.press(seat, message);
+    else if (message.type === "ready") this.currentRound(room)?.setReady(seat);
     else if (message.type === "act") this.act(socket, room, seat, message);
     else if (message.type === "leave") this.leave(socket, room, seat);
     else this.setUp(socket, room, seat, message);
@@ -108,10 +113,8 @@ export class Room extends DurableObject {
     const { match } = playing;
     const seat = actor(match);
     const action = botAction(match, Math.random);
-    if (seat === null || action === null) {
-      // Until the minigames are built, every place is luck.
-      this.advance(saved, playing, finishMinigame(match, shuffle(SEATS, Math.random), Math.random), null);
-    } else this.advance(saved, playing, play(match, seat, action, Math.random), { seat, action, by: move.by });
+    if (seat === null || action === null) this.startRound(saved, playing, now);
+    else this.advance(saved, playing, play(match, seat, action, Math.random), { seat, action, by: move.by });
   }
 
   private join(socket: WebSocket, room: Saved, { name, token }: Message<"join">): void {
@@ -128,11 +131,51 @@ export class Room extends DurableObject {
     const host = room.host !== null && this.isHere(room.host) ? room.host : seat;
     socket.serializeAttachment(seat);
     const now = Date.now();
-    const playing = room.playing?.paused ? restartClock(room.playing, now) : room.playing;
-    this.refresh({ ...room, host, playing, players: room.players.with(seat, player) }, now);
+    const playing = room.playing && this.resumed(room.playing, now);
+    const saved = this.refresh({ ...room, host, playing, players: room.players.with(seat, player) }, now);
     send(socket, { type: "seated", seat, token: player.token });
     this.broadcastRoom();
-    if (playing) send(socket, { type: "match", ...moment(playing, now) });
+    if (saved.playing) this.showMatch(socket, saved, seat, moment(saved.playing, now));
+  }
+
+  /** Someone is back. A round that is still running carries on, but a match that stopped gets a full clock. */
+  private resumed(playing: Playing, now: number): Playing {
+    return playing.paused && !this.round ? restartClock(playing, now) : playing;
+  }
+
+  private showMatch(socket: WebSocket, room: Saved, seat: Seat, present: Moment): void {
+    send(socket, { type: "match", ...present });
+    const round = this.currentRound(room);
+    round?.joined(seat);
+    if (round) send(socket, { type: "round", round: round.view() });
+  }
+
+  /** The round being played, started again from the Ready screen if a restart lost it. */
+  private currentRound(room: Saved): Round | null {
+    const { playing } = room;
+    const lost = !this.round && playing?.match.phase.kind === "minigame" && playing.retryAt !== null;
+    if (lost) this.startRound(room, playing, Date.now());
+    return this.round;
+  }
+
+  private startRound(room: Saved, playing: Playing, now: number): void {
+    this.save({ ...room, playing: { ...playing, retryAt: now + ROUND_MS } });
+    this.round ??= new Round({
+      isHere: (seat) => this.isHere(seat),
+      hasPlayer: (seat) => {
+        const player = this.saved?.players[seat];
+        return player ? !player.away?.covered : false;
+      },
+      show: (round) => this.broadcast({ type: "round", round }),
+      finish: (places) => this.finishRound(places.map((p) => p.seat)),
+    });
+  }
+
+  private finishRound(ranking: readonly Seat[]): void {
+    this.round = null;
+    const { saved } = this;
+    if (!saved?.playing) return;
+    this.advance(saved, saved.playing, finishMinigame(saved.playing.match, ranking, Math.random), null);
   }
 
   /** In the lobby, a newcomer may take over the seat of someone who left. */
@@ -150,8 +193,11 @@ export class Room extends DurableObject {
     if (message.type === "pickHero") {
       if (!room.playing) this.pickHero(socket, room, seat, message.seat);
     } else if (seat !== room.host) return;
-    else if (message.type === "toLobby") this.save({ ...room, playing: null });
-    else if (room.playing) return;
+    else if (message.type === "toLobby") {
+      this.round?.stop();
+      this.round = null;
+      this.save({ ...room, playing: null });
+    } else if (room.playing) return;
     else if (message.type === "start") return this.start(room);
     else if (PLAYABLE_BOARDS.includes(message.board)) this.save({ ...room, board: message.board });
     this.broadcastRoom();
@@ -174,7 +220,7 @@ export class Room extends DurableObject {
   private start(room: Saved): void {
     const now = Date.now();
     const match = createMatch(room.board, Math.random);
-    const playing = { match, step: 0, opensAt: now + PACE.start, paused: false };
+    const playing = { match, step: 0, opensAt: now + PACE.start, retryAt: null, paused: false };
     const players = room.players.map((p) => p && { ...p, away: null });
     this.refresh({ ...room, players, playing }, now);
     this.broadcastRoom();
@@ -197,7 +243,8 @@ export class Room extends DurableObject {
     const { match, events } = played;
     const opensAt = Math.max(now, before.opensAt) + playedMs(choice?.action ?? null, events);
     const playing = restartClock({ ...before, match, step: before.step + 1 }, opensAt);
-    this.save({ ...room, playing });
+    // Bots can finish a round after everyone has gone, and then the match has to pause.
+    this.refresh({ ...room, playing }, now);
     this.broadcast({ type: "played", choice, events, ...moment(playing, now) });
   }
 
@@ -216,19 +263,21 @@ export class Room extends DurableObject {
     const next = SEATS.find((s) => this.isHere(s));
     this.refresh({ ...room, host: room.host === seat ? (next ?? seat) : room.host }, Date.now());
     this.broadcastRoom();
+    this.round?.left();
   }
 
   /** Saves the room with who is here right now. After a restart, a player may be gone without a close event. */
-  private refresh(room: Saved, now: number): void {
+  private refresh(room: Saved, now: number): Saved {
     const anyone = SEATS.some((s) => this.isHere(s));
     const emptyFrom = anyone ? null : (room.emptyFrom ?? now);
-    this.save(withCovers({ ...room, emptyFrom }, now, (s) => this.isHere(s)));
+    return this.save(withCovers({ ...room, emptyFrom }, now, (s) => this.isHere(s)));
   }
 
-  private save(room: Saved): void {
+  private save(room: Saved): Saved {
     this.ctx.storage.kv.put("room", room);
     this.saved = room;
     void this.ctx.storage.setAlarm(nextAlarm(room, Date.now()));
+    return room;
   }
 
   private isHere(seat: Seat): boolean {
@@ -245,10 +294,8 @@ export class Room extends DurableObject {
   }
 
   private broadcast(message: ServerMessage): void {
-    for (const seat of SEATS) {
-      const socket = this.socketOf(seat);
-      if (socket) send(socket, message);
-    }
+    const text = write(message);
+    for (const seat of SEATS) this.socketOf(seat)?.send(text);
   }
 }
 
@@ -263,4 +310,7 @@ function moment(playing: Playing, now: number): Moment {
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only this file writes attachments
 const seatOf = (socket: WebSocket): Seat | null => socket.deserializeAttachment() as Seat | null;
-const send = (socket: WebSocket, message: ServerMessage): void => socket.send(JSON.stringify(message));
+const send = (socket: WebSocket, message: ServerMessage): void => socket.send(write(message));
+/** Rounding halves the size of a round, which goes out 30 times a second. Nothing else has decimals. */
+const write = (message: ServerMessage): string =>
+  JSON.stringify(message, (_, value: unknown) => (typeof value === "number" ? Math.round(value * 1000) / 1000 : value));
