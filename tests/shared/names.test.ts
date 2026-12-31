@@ -12,6 +12,8 @@ test("display names are only written in names.ts", () => {
     ...Object.values(NAMES.heroes).flatMap((h) => [h.name, h.title]),
     ...Object.values(NAMES.boards).flatMap((b) => [b.name, b.place, ...b.gods]),
     ...Object.values(NAMES.minigames),
+    ...Object.values(NAMES.boons),
+    ...Object.values(NAMES.fates),
   ];
   const found = Object.entries(files)
     .filter(([path]) => !path.endsWith("/names.ts"))
