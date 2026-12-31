@@ -145,12 +145,73 @@ describe("rivals", () => {
     expect(Math.min(...moving)).toBeGreaterThan(WALK * 0.2);
   });
 
+  test("slide to where they stopped when the first update after a freeze is already old", () => {
+    const { state } = new Practice(2, { random: seeded(5), lag: () => 0, setUp: quiet });
+    const session = new Session(2);
+    const walked = (tick: number): HoundState => {
+      const now = structuredClone(state);
+      now.tick = tick;
+      const stopped = tick > 30;
+      Object.assign(now.fighters[1], { x: -8 + Math.min(tick, 30) * 0.22, vx: stopped ? 0 : HOUND.walk.speed });
+      return now;
+    };
+    const none = [0, 0, 0, 0];
+    const xs: number[] = [];
+    let next = 1;
+    for (let now = 0; now < 1700; now += FRAME) {
+      // nothing for 345 ms after tick 30, then only tick 33
+      const at = next <= 30 ? next * 33.3 : 1345;
+      if (next <= 31 && at <= now) {
+        const tick = next === 31 ? 33 : next;
+        session.receive({ kind: "playing", state: walked(tick), events: [], used: none, silent: none }, at);
+        next++;
+      }
+      const picture = session.picture(now, FRAME / 1000);
+      if (picture) xs.push(picture.heroes[1]!.x);
+    }
+    expect(Math.max(...xs.slice(1).map((x, i) => Math.abs(x - xs[i]!)))).toBeLessThan(0.8);
+    expect(xs.at(-1)).toBeCloseTo(-1.4, 1);
+  });
+
   test("stand still when nothing arrives for longer, and stay in the arena", () => {
     const shots = play({ seconds: 4, rivals: () => RIGHT, lag: gone });
     expect(Math.max(...strides(shots, 1).slice(-60))).toBe(0);
     expect(hero(shots.at(-1)!, 1).fighter.vx).toBe(0);
     expect(hero(shots.at(-1)!, 1).x).toBeLessThanOrEqual(HOUND.arena.x);
   });
+});
+
+test("a fall with one heart left takes it only when the room says so", () => {
+  const shots = play({
+    seconds: 3,
+    lag: () => 100,
+    setUp: (state) => {
+      quiet(state);
+      Object.assign(state.fighters[1], { x: 7.5, z: 2, face: Math.PI / 2 });
+      Object.assign(state.fighters[2], { x: 9.5, z: 2, hearts: 1 });
+    },
+    rivals: (state, seat) => ({ ...IDLE, strike: seat === 1 && state.tick === 20 }),
+  });
+  const mine = shots.map((s) => hero(s, 2).fighter);
+  expect(mine.some((f) => f.doing.kind === "fall")).toBe(true);
+  expect(mine.at(-1)!.doing.kind).toBe("out");
+  expect(mine.filter((f) => f.doing.kind === "out" && f.hearts > 0)).toHaveLength(0);
+});
+
+test("a bot that goes out on the same tick as you does not leave you standing", () => {
+  const room = new Practice(2, { random: seeded(5), lag: () => 0, setUp: quiet });
+  const session = new Session(2);
+  const at = (tick: number) => ({ ...structuredClone(room.state), tick });
+  const [used, silent] = [
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+  ];
+  session.receive({ kind: "playing", state: at(100), events: [], used, silent }, 0);
+  const events = ([1, 2] as const).map((seat) => ({ kind: "out", seat }) as const);
+  session.receive({ kind: "playing", state: at(400), events, used, silent }, 33);
+  // rivals are drawn a little in the past
+  const { heroes } = session.picture(300, 0.016)!;
+  expect(heroes.map((h) => h.fighter.doing.kind)).toEqual(["free", "out", "out", "free"]);
 });
 
 test("a whole round against bots ends on the hit that put you out, not on where the bots went after it", () => {

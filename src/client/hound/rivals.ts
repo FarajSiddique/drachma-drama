@@ -34,7 +34,7 @@ class ServerClock {
 export class Rivals {
   private readonly clock = new ServerClock();
   private readonly states: HoundState[] = [];
-  private readonly glides = new Map<Seat, { glide: Glide; guessed: boolean; drawn: Spot }>();
+  private readonly glides = new Map<Seat, { glide: Glide; guessedFrom: HoundState | null; drawn: Spot }>();
   /** No more updates are coming, so nobody is guessed any further. */
   ended = false;
 
@@ -68,9 +68,11 @@ export class Rivals {
       if (fighter.doing.kind !== "fall" || next.doing.kind === "fall") raw = between(fighter, next, share);
     } else if (!this.ended) raw = guess(fighter, Math.min(GUESS, Math.max(0, tick - from.tick)) / TICK_RATE);
 
-    const last = this.glides.get(seat) ?? { glide: new Glide(), guessed: false, drawn: raw };
-    if (last.guessed && next) last.glide.jumped(last.drawn, raw);
-    this.glides.set(seat, { glide: last.glide, guessed: !next && !this.ended, drawn: raw });
+    const last = this.glides.get(seat) ?? { glide: new Glide(), guessedFrom: null, drawn: raw };
+    const guessedFrom = next || this.ended ? null : from;
+    // the guess was wrong by however much it moves now, whether there is an answer or only a better guess
+    if (last.guessedFrom && last.guessedFrom !== guessedFrom) last.glide.jumped(last.drawn, raw);
+    this.glides.set(seat, { glide: last.glide, guessedFrom, drawn: raw });
     const waiting = !next && tick - from.tick > GUESS;
     return { fighter: waiting ? halted(fighter) : fighter, spot: last.glide.from(raw, dt) };
   }

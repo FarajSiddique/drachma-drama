@@ -45,7 +45,12 @@ function prize(match: MatchState, seat: Seat, place: number): string {
 }
 
 function CoinFlip({ places }: { places: readonly HoundPlace[] }) {
-  const tied = places.filter((p) => p.tied).map((p) => p.seat);
-  if (tied.length === 0) return null;
-  return <p>{list(tied.map((seat, i) => (i === 0 ? who(seat) : whom(seat))))} tied, so a coin flip settled it.</p>;
+  const tied = places.filter((p) => p.tied);
+  // two pairs can tie, each for places of their own
+  const ties = [...Map.groupBy(tied, (p) => `${p.seconds} ${p.hearts}`).values()];
+  return ties.map((tie) => (
+    <p key={tie[0]?.seat}>
+      {list(tie.map(({ seat }, i) => (i === 0 ? who(seat) : whom(seat))))} tied, so a coin flip settled it.
+    </p>
+  ));
 }

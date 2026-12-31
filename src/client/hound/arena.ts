@@ -27,6 +27,7 @@ export class Arena implements View {
   private readonly me: Seat;
   private readonly send: (input: Input & { seq: number }) => boolean;
   private readonly surface: HTMLElement;
+  private readonly context: WebGLRenderingContext | WebGL2RenderingContext;
   private readonly hound = theHound();
   private readonly attacks = new Attacks();
   private readonly effects = new Effects();
@@ -40,6 +41,7 @@ export class Arena implements View {
     this.me = me;
     this.send = send;
     this.surface = screen.renderer.domElement;
+    this.context = screen.renderer.getContext();
     this.stage = new Stage(screen.renderer, {
       look: { ...STYX_LOOK, near: 30, far: 70 },
       center: [0, 0, -1],
@@ -84,7 +86,9 @@ export class Arena implements View {
   frame(dt: number, time: number): void {
     const now = time * 1000;
     const { controls, session } = this;
-    if (controls) session?.advance(now, () => controls.read(), this.send);
+    // with nothing to see, a bot plays better than someone pressing keys blindly
+    const isDrawn = !this.context.isContextLost();
+    if (controls && isDrawn) session?.advance(now, () => controls.read(), this.send);
     const picture = session?.picture(now, dt) ?? null;
     if (picture) this.draw(picture, dt, time);
     this.hound.update(time, dt, picture ? this.attacks.heads(picture.tick) : []);

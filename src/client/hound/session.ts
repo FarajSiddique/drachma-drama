@@ -1,5 +1,12 @@
 import { SEATS, type Seat } from "../../shared/heroes.ts";
-import type { Attack, Fighter, HoundEvent, HoundState, Spot } from "../../shared/minigames/hound/state.ts";
+import {
+  isOut,
+  type Attack,
+  type Fighter,
+  type HoundEvent,
+  type HoundState,
+  type Spot,
+} from "../../shared/minigames/hound/state.ts";
 import { TICK_RATE, type Input } from "../../shared/minigames/minigame.ts";
 import type { RoundView } from "../../shared/protocol.ts";
 import { approach, clamp } from "../scene/math.ts";
@@ -109,9 +116,10 @@ export class Session {
     return {
       heroes: SEATS.map((seat) => {
         if (seat === this.me) {
-          // hearts only ever come from the server, so one never disappears and comes back
-          const { hearts } = latest.fighters[seat];
-          const fighter = { ...(this.isLost(now) ? halted(own.fighter) : own.fighter), hearts };
+          // hearts, and losing the last one, only ever come from the server, so a hero never disappears and comes back
+          const { hearts, doing } = latest.fighters[seat];
+          const mine = this.isLost(now) ? halted(own.fighter) : own.fighter;
+          const fighter = { ...mine, hearts, ...(isOut(mine) && { doing }) };
           return { seat, fighter, tick: own.tick, ...own.at(dt) };
         }
         const { fighter, spot } = this.rivals.at(seat, now, dt);
@@ -127,7 +135,7 @@ export class Session {
   /** Fire runs on this hero's clock while they play, and on everyone else's once there is only watching left. */
   private moveClock(own: OwnHero, past: number, dt: number): void {
     if (!this.playing && this.winner === null) return;
-    const watching = !this.playing || own.fighter.doing.kind === "out";
+    const watching = !this.playing || (this.latest !== null && isOut(this.latest.fighters[this.me]));
     const target = watching ? past : own.tick;
     this.clock += dt * TICK_RATE;
     this.clock += (target - this.clock) * (Math.abs(target - this.clock) > LEAP ? 1 : approach(watching ? 3 : 12, dt));
@@ -143,20 +151,18 @@ export class Session {
 }
 
 /**
- * When the last person goes out, the room plays the rest at once and sends only the end. Showing that would make the
- * bots jump about, so the picture stops at the moment that person went out.
+ * When the last person goes out, the room plays the rest at once. It sends how that ended, with the events up to when
+ * they went out. Showing the end would make the bots jump about, so the picture stops at that moment.
  */
 function withoutLeap(
   { state, events }: Extract<RoundView, { kind: "playing" }>,
   before: HoundState | null,
 ): { state: HoundState; events: readonly HoundEvent[] } {
   if (!before || state.tick - before.tick <= LEAP) return { state, events };
-  const last = events.findIndex((e) => e.kind === "out");
-  const seen = events.slice(0, last + 1);
   const held = structuredClone(before);
   held.tick++;
-  for (const { kind, seat } of seen) {
+  for (const { kind, seat } of events) {
     if (kind === "out") Object.assign(held.fighters[seat], { hearts: 0, doing: { kind: "out", at: held.tick } });
   }
-  return { state: held, events: seen };
+  return { state: held, events };
 }
