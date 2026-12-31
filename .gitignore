@@ -7,6 +7,8 @@ test-results/
 playwright-report/
 *.log
 .DS_Store
+.impeccable/
+.prettierignore
 
 # ElevenLabs audio: the license does not allow sharing the files on their own.
 /public/audio/

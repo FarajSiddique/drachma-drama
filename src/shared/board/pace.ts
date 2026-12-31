@@ -20,6 +20,10 @@ export const PACE = {
   pick: 1000,
   /** The minigame's name, before it starts. */
   minigameIntro: 2000,
+  /** The minigame starts after this long, even if someone is not ready. */
+  ready: 20_000,
+  /** The 3-2-1 after that. */
+  countdown: 3000,
   /** One space of a walk. */
   step: 250,
 } as const;
@@ -37,7 +41,8 @@ const EVENTS: Record<Exclude<MatchEvent["kind"], "moved">, number> = {
   boonUsed: 700,
   duel: 2600,
   eliminated: 3000,
-  minigameEnded: 5000,
+  /** The arena holds for a second after the last hit, then the results card shows. */
+  minigameEnded: 7000,
   waiting: 0,
 };
 

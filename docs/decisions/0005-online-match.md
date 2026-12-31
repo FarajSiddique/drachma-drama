@@ -30,14 +30,14 @@ People go by their own names, with their hero's portrait and color. A bot in an 
 
 - The host can start at any time, even alone. Seats lock until the match is over.
 - **Idle:** after 45 seconds a bot makes that one choice.
-- **Dropped:** a bot covers after 10 seconds, until they return.
+- **Dropped:** a bot covers after 10 seconds, until they return. In a minigame it is 1 second.
 - **Left:** a bot covers at once. The same browser can still come back.
 - **Everyone gone:** the match pauses, and resumes with a full 45 seconds. The room is deleted after 6 hours.
 - The host can end the match, which sends everyone to the lobby with no winner. After the results the same button starts a rematch. A match does not end just because every person is a shade, since shades still matter. It does end when one player is left (decision 3).
 
 ## Surviving a restart
 
-Everything the room is waiting for is saved as the time it is due. A room has one Cloudflare alarm, set for whichever comes first (`src/server/saved.ts`). Alarms are saved too, so a deploy in the middle of a match costs a reconnect and nothing else. There are no in-memory timers.
+Everything the room is waiting for is saved as the time it is due. A room has one Cloudflare alarm, set for whichever comes first (`src/server/saved.ts`). Alarms are saved too, so a deploy in the middle of a match costs a reconnect and nothing else. The only in-memory timers are the ones that run a minigame, and losing them starts that minigame again ([decision 8](0008-hounds-breath.md)).
 
 A laptop that loses its network without closing the connection can look connected for a while. The 45 seconds cover that.
 
@@ -48,4 +48,6 @@ The first rooms after a first deploy can fail inside Cloudflare. Creating one is
 ## Until the other steps land
 
 - Heroes move from space to space without walking, until turns are animated.
-- A minigame is a random order, decided in the room's `alarm`.
+- A minigame shows only its name and everyone's hearts. The browser is ready at once and sends no input, so bots play for everyone.
+
+  ![Hearts during the round, then the places](../hound-stand-in.webp)

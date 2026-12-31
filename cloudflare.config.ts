@@ -8,6 +8,7 @@ export default defineConfig({
     entrypoint,
     assets: { notFoundHandling: "single-page-application", runWorkerFirst: ["/api/*"] },
     exports: { Room: exports.durableObject({ storage: "sqlite" }) },
-    observability: { enabled: true },
+    // Otherwise every message a player sends during a minigame is a log line, 120 a second per room.
+    observability: { enabled: true, logs: { invocationLogs: false } },
   },
 });

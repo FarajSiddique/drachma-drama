@@ -1,11 +1,12 @@
 import type { MatchEvent } from "../../../shared/board/events.ts";
 import type { MatchState } from "../../../shared/board/match.ts";
 import { ECONOMY } from "../../../shared/board/economy.ts";
-import { HEROES } from "../../../shared/heroes.ts";
+import { HEROES, SEATS } from "../../../shared/heroes.ts";
 import { NAMES } from "../../../shared/names.ts";
 import { FATE_TEXT } from "../../match/cards.ts";
 import { SPACE_MARKS } from "../../match/icons.ts";
 import { isMe, who } from "../../match/people.ts";
+import { round } from "../../net/room.ts";
 import { Die, Face, Icon } from "./icon.tsx";
 
 /** The big moments, shown to everyone in the middle of the board. Nothing here needs an answer. */
@@ -49,7 +50,6 @@ export function Spotlight({ event, match }: { event: MatchEvent | null; match: M
       return (
         <div class="spotlight card" style={{ "--c": "#fff1d8" }}>
           <h2>{NAMES.minigames[event.id]}</h2>
-          <p>Not built yet, so the places are drawn at random.</p>
           <ol class="places">
             {event.ranking.map((seat, place) => (
               <li key={seat} style={{ "--c": HEROES[seat].color }}>
@@ -79,9 +79,30 @@ const Intro = ({ name }: { name: string }) => (
       <Icon glyph="wreath" />
     </div>
     <h2>{name}</h2>
-    <p>Everyone plays.</p>
+    <Hearts />
   </div>
 );
+
+/** Stands in for the arena until it is drawn. */
+function Hearts() {
+  const now = round.value;
+  if (now?.kind !== "countdown" && now?.kind !== "playing") return <p>Everyone plays.</p>;
+  return (
+    <>
+      <p>Bots play this one for everyone, until the arena is drawn.</p>
+      <ol class="places">
+        {SEATS.map((seat) => (
+          <li key={seat} style={{ "--c": HEROES[seat].color }}>
+            <em />
+            <Face seat={seat} />
+            <b>{who(seat)}</b>
+            <strong>{"♥".repeat(now.state.fighters[seat].hearts) || "Out"}</strong>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
 
 function Duel({ duel }: { duel: Extract<MatchEvent, { kind: "duel" }> }) {
   const last = duel.rolls.at(-1) ?? [1, 1];

@@ -19,14 +19,15 @@ npm run dev      # http://localhost:5190
 
 A git worktree gets a port of its own instead, so several branches can run at once. `npm run dev` prints it.
 
-| Command          | What it does                                                                   |
-| ---------------- | ------------------------------------------------------------------------------ |
-| `npm run check`  | Formatting, lint and types. Also runs before every commit                      |
-| `npm run fix`    | Repair formatting and simple lint errors                                       |
-| `npm test`       | Rules tests, and room tests inside the Workers runtime                         |
-| `npm run sim`    | 20,000 matches between bots, to check the numbers in `economy.ts`              |
-| `npm run e2e`    | Four real browsers in one room (first time: `npx playwright install chromium`) |
-| `npm run deploy` | Build and deploy to Cloudflare (first time: `npx cf auth login`)               |
+| Command             | What it does                                                                   |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `npm run check`     | Formatting, lint and types. Also runs before every commit                      |
+| `npm run fix`       | Repair formatting and simple lint errors                                       |
+| `npm test`          | Rules tests, and room tests inside the Workers runtime                         |
+| `npm run sim`       | 20,000 matches between bots, to check the numbers in `economy.ts`              |
+| `npm run sim:hound` | 1,000 minigame rounds between bots, to check `hound/tuning.ts`                 |
+| `npm run e2e`       | Four real browsers in one room (first time: `npx playwright install chromium`) |
+| `npm run deploy`    | Build and deploy to Cloudflare (first time: `npx cf auth login`)               |
 
 To see the 3D board without playing, open `/dev/board` on the dev server. It has sample matches and both views, and is not part of the build.
 

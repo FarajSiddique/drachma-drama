@@ -16,7 +16,7 @@
 - **Boon:** pick one of three. Everyone sees what you hold, and you hold one of each at most.
 - **Fates:** a random card. Being carried on plays the space you land on. Swapping places does nothing else: no gate, no toll, no claim.
 - **Thieves' crossing:** pick a rival to rob.
-- **Minigame:** starts for everyone. None repeats until every one that is built has been played.
+- **Minigame:** starts for everyone ([decision 8](0008-hounds-breath.md)). None repeats until every one that is built has been played.
 
 ## Duels
 

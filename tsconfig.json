@@ -3,6 +3,7 @@
   "compilerOptions": { "types": ["node"] },
   "include": [
     "tests/sim.ts",
+    "tests/hound-sim.ts",
     "cloudflare.config.ts",
     "oxlint.config.ts",
     "vite.config.ts",

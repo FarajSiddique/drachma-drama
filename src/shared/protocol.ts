@@ -4,6 +4,7 @@ import type { MatchEvent } from "./board/events.ts";
 import type { MatchState } from "./board/match.ts";
 import { BOARD_IDS, type BoardId } from "./boards/boards.ts";
 import { SEATS, type Seat } from "./heroes.ts";
+import type { HoundEvent, HoundPlace, HoundState } from "./minigames/hound/state.ts";
 
 export const ROOM_CODE_LENGTH = 5;
 /** No vowels or look-alikes, so codes are easy to read out and never spell a word. */
@@ -12,6 +13,9 @@ export const isRoomCode = (s: string): boolean => new RegExp(`^[${ROOM_CODE_LETT
 
 export const MAX_NAME = 16;
 const Name = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(MAX_NAME));
+
+/** Also keeps out Infinity, which JSON can carry and which would spread through every position. */
+const Push = v.pipe(v.number(), v.minValue(-1), v.maxValue(1));
 
 /** Everything a client may send. The server drops anything that does not match. */
 export const ClientMessage = v.variant("type", [
@@ -22,6 +26,20 @@ export const ClientMessage = v.variant("type", [
   v.object({ type: v.literal("start") }),
   /** `step` is the choice being answered. A double click or a late click names an old one and does nothing. */
   v.object({ type: v.literal("act"), step: v.number(), action: Action }),
+  /** Closes this player's Ready screen before a minigame. */
+  v.object({ type: v.literal("ready") }),
+  /**
+   * What is pressed, once per tick for the whole minigame, even when it is nothing: a bot takes over after a second of
+   * silence. `seq` goes up by one each time, from 1 on every connection.
+   */
+  v.object({
+    type: v.literal("input"),
+    seq: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
+    x: Push,
+    y: Push,
+    dash: v.boolean(),
+    strike: v.boolean(),
+  }),
   /** Hands the seat to a bot at once. The token still gets it back. */
   v.object({ type: v.literal("leave") }),
   /** Host only. After the results this is a rematch, before them it ends the match with no winner. */
@@ -36,7 +54,26 @@ export type ServerMessage =
   /** Where the match is now. Sent at the start and to anyone who joins, who sees it with no replay. */
   | ({ type: "match" } & Moment)
   /** Something happened. Screens play `choice` and `events`, and end up at the same `match`. */
-  | ({ type: "played"; choice: Choice | null; events: MatchEvent[] } & Moment);
+  | ({ type: "played"; choice: Choice | null; events: MatchEvent[] } & Moment)
+  /** The minigame being played. Numbers are rounded to three decimals. */
+  | { type: "round"; round: RoundView };
+
+/** A minigame round as it is now. Times are milliseconds from now. */
+export type RoundView =
+  /** Starts once everyone here is ready, or when the time is up. */
+  | { kind: "ready"; ready: readonly Seat[]; startsIn: number }
+  /** Everyone is in place, and nothing moves yet. */
+  | { kind: "countdown"; state: HoundState; startsIn: number }
+  /** About 30 times a second. `events` are from every tick since the one before. */
+  | {
+      kind: "playing";
+      state: HoundState;
+      events: readonly HoundEvent[];
+      /** By seat, the `seq` of the last input the room used, or 0. */
+      used: readonly number[];
+    }
+  /** Sent once, just before the match moves on. From first place to last. */
+  | { kind: "over"; places: readonly HoundPlace[] };
 
 export interface Moment {
   match: MatchState;

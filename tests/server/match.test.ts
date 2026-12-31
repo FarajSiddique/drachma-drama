@@ -7,7 +7,7 @@ import { actor, type MatchState } from "../../src/shared/board/match.ts";
 import { PACE, playedMs } from "../../src/shared/board/pace.ts";
 import { CLOSE } from "../../src/shared/protocol.ts";
 import { seeded } from "../shared/play.ts";
-import { Client, controlTime, createRoom, nextAlarm, skip } from "./client.ts";
+import { Client, controlTime, createRoom, nextAlarm, setSpeed, skip } from "./client.ts";
 
 beforeEach(() => {
   controlTime();
@@ -34,9 +34,17 @@ async function playOn(client: Client, code: string): Promise<number> {
   let waited = 0;
   while (client.now.step === step) {
     waited += await nextAlarm(code);
+    if (client.now.match.phase.kind === "minigame") await sitOut(client, step);
     await scheduler.wait(1);
   }
   return waited;
+}
+/** Bots play the whole minigame, because this player presses nothing. */
+async function sitOut(client: Client, step: number): Promise<void> {
+  client.send({ type: "ready" });
+  setSpeed(100);
+  await vi.waitFor(() => expect(client.now.step).toBe(step + 1), { timeout: 5000, interval: 5 });
+  setSpeed(1);
 }
 /** Makes a sensible choice and waits for the room to play it. */
 async function answer(client: Client): Promise<void> {
