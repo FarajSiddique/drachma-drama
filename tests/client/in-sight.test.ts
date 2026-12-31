@@ -1,3 +1,4 @@
+import "./canvas.ts";
 import {
   BufferAttribute,
   BufferGeometry,
@@ -8,45 +9,24 @@ import {
   Vector3,
   type Object3D,
 } from "three";
-import { beforeAll, expect, test, vi } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 import { CameraRig } from "../../src/client/board/camera.ts";
 import { place } from "../../src/client/board/places.ts";
 import { scenery, theHound } from "../../src/client/board/scenery.ts";
 import { SpaceKit, SpaceModel } from "../../src/client/board/space.ts";
 import { Hero } from "../../src/client/scene/hero.ts";
 import { isMesh, isSkinned } from "../../src/client/scene/kinds.ts";
-import { addModel } from "../../src/client/scene/models.ts";
 import type { MatchState } from "../../src/shared/board/match.ts";
 import { createMatch } from "../../src/shared/board/rules.ts";
 import { SPACE_COUNT } from "../../src/shared/board/spaces.ts";
-
-// The models are real. Only the pictures painted on them are missing, because Node has no canvas.
-vi.hoisted(() => {
-  const paint: object = new Proxy(() => paint, {
-    get: (_, key) => (key === Symbol.toPrimitive ? () => 1 : paint),
-    set: () => true,
-    apply: () => paint,
-  });
-  vi.stubGlobal("document", { createElement: () => ({ getContext: () => paint }) });
-  vi.stubGlobal("Path2D", vi.fn());
-});
+import { loadModels } from "./models.ts";
 
 /** How much of the hero has to show. A temple's edge or a flame may cover the rest. */
 const ENOUGH = 0.75;
 /** Points tested on each hero. */
 const POINTS = 20;
 
-const FILES = import.meta.glob<string>("../../src/client/scene/models/*.glb", {
-  query: "?url&inline",
-  import: "default",
-  eager: true,
-});
-beforeAll(async () => {
-  for (const [path, url] of Object.entries(FILES)) {
-    const response = await fetch(url);
-    await addModel(path.slice(path.lastIndexOf("/") + 1, -".glb".length), await response.arrayBuffer());
-  }
-});
+beforeAll(loadModels);
 
 /** A figure as an ordinary mesh, in the pose it holds now. Working out a skeleton again for every ray is slow. */
 function still(figure: Object3D): Mesh {

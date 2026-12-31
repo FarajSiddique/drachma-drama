@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import type { Action } from "../../../shared/board/actions.ts";
 import { ECONOMY } from "../../../shared/board/economy.ts";
-import { actor, type MatchState } from "../../../shared/board/match.ts";
+import { actor, type MatchState, type Phase } from "../../../shared/board/match.ts";
 import { HEROES, type Seat } from "../../../shared/heroes.ts";
 import type { RoomView } from "../../../shared/protocol.ts";
 import type { ViewName } from "../../board/camera.ts";
 import { cardFor, type Card } from "../../match/cards.ts";
 import { isMe, nameOf, possessive, who, whom } from "../../match/people.ts";
-import { feed, open, pick, stage } from "../../match/playback.ts";
+import { feed, open, pick, stage, type Playing } from "../../match/playback.ts";
 import { act, send } from "../../net/connection.ts";
 import { mySeat } from "../../net/room.ts";
 import { Ask } from "./ask.tsx";
@@ -44,6 +44,7 @@ function choosing(match: MatchState, view: RoomView): Choosing | null {
 export function Match({ match, view, onLeave }: { match: MatchState; view: RoomView; onLeave: () => void }) {
   const { phase } = match;
   const [camera, setCamera] = useState<ViewName>("close");
+  const [drawn, setDrawn] = useState(false);
   const choice = choosing(match, view);
   const host = view.host === mySeat.value;
   const standings = phase.kind === "over" && open.value ? phase.standings : null;
@@ -51,25 +52,25 @@ export function Match({ match, view, onLeave }: { match: MatchState; view: RoomV
   return (
     <main class="match">
       <h1 class="sr-only">Room {view.code}</h1>
-      <MatchBoard match={match} playing={stage.value} view={camera} />
+      <MatchBoard match={match} playing={stage.value} view={camera} onDrawn={setDrawn} />
       <Players
         match={match}
         view={view}
-        active={standings ? null : (actor(match) ?? match.turn)}
+        active={coming(match, stage.value) === "over" ? null : (actor(match) ?? match.turn)}
         closesAt={choice?.closesAt ?? null}
       />
       <header class="top">
         <p>
           Round {match.round} of {ECONOMY.rounds}
         </p>
-        <h2 aria-live="polite">{banner(match, choice?.card ?? null)}</h2>
+        <h2 aria-live="polite">{banner(match, choice?.card ?? null, stage.value)}</h2>
       </header>
       <Menu host={host && !standings} camera={camera} onCamera={setCamera} onEnd={toLobby} onLeave={onLeave} />
       <Feed />
       {standings ? (
         <Results match={match} standings={standings} onLobby={host ? toLobby : null} />
       ) : (
-        <Spotlight event={stage.value?.event ?? null} match={match} />
+        <Spotlight playing={stage.value} match={match} drawn={drawn} />
       )}
       {choice && <Answer choice={choice} match={match} />}
     </main>
@@ -113,8 +114,14 @@ const Feed = () => (
   </ul>
 );
 
-function banner(match: MatchState, card: Card | null): string {
-  if (match.phase.kind === "over") return "The match is over";
+/** What the match is waiting for, or already on its way to. */
+const coming = ({ phase }: MatchState, playing: Playing | null): Phase["kind"] =>
+  playing?.event.kind === "waiting" ? playing.event.phase.kind : phase.kind;
+
+function banner(match: MatchState, card: Card | null, playing: Playing | null): string {
+  const next = coming(match, playing);
+  if (next === "over") return "The match is over";
+  if (next === "minigame") return "Minigame";
   const seat = actor(match);
   if (seat === null) return "Minigame";
   if (isMe(seat)) return "Your turn";

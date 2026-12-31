@@ -492,10 +492,13 @@
   margin-bottom: 0.7em;
   filter: grayscale(1) sepia(1) hue-rotate(80deg);
 }
+/* only without the 3D board, over the notice that says so */
 .spotlight.dice {
   display: flex;
   align-items: center;
   gap: 1em;
+  padding: 1.4em 2em;
+  background: var(--ink);
 }
 .spotlight.dice b {
   font: 3em "Caesar Dressing";
@@ -523,10 +526,9 @@
   display: grid;
   justify-items: center;
   gap: 0.5em;
-  opacity: 0.55;
 }
-.duel .won {
-  opacity: 1;
+.duel .lost {
+  opacity: 0.4;
 }
 .duel .face {
   width: 6em;
@@ -563,6 +565,69 @@
 }
 .places strong {
   font: 600 1.2em "Spectral";
+  color: var(--gold);
+}
+
+/* Under the action, where the board shows the moment itself */
+.match .spotlight.caption {
+  top: auto;
+  bottom: 5.2em;
+  width: 30em;
+  translate: -50% 0;
+  text-align: center;
+  text-shadow:
+    0 0.06em 0.3em #000,
+    0 0 1.2em #000;
+}
+.spotlight.caption h2 {
+  font-size: 4em;
+  line-height: 1;
+  color: var(--c);
+  -webkit-text-stroke: 0.14em var(--ink);
+  paint-order: stroke fill;
+}
+.spotlight.caption p {
+  margin-top: 0.4em;
+  font-size: 1.15em;
+  font-weight: 600;
+}
+.match .spotlight.count {
+  top: auto;
+  bottom: 1.4em;
+  translate: -50% 0;
+  display: flex;
+  gap: 0.8em;
+  padding: 0;
+  list-style: none;
+}
+.count li {
+  display: grid;
+  grid-template: auto auto / 3.6em auto;
+  column-gap: 0.8em;
+  align-items: center;
+  min-width: 11em;
+  padding: 0.5em 1em 0.5em 0.5em;
+  border: 0.14em solid var(--c);
+  background: var(--panel);
+  transition:
+    opacity 0.3s,
+    translate 0.3s;
+}
+.count .later {
+  opacity: 0.35;
+}
+.count .now {
+  background: color-mix(in oklab, var(--c) 26%, var(--panel));
+  translate: 0 -0.7em;
+}
+.count .face {
+  grid-row: 1 / 3;
+  width: 3.6em;
+  height: 3.6em;
+}
+.count strong {
+  font: 600 1.5em/1.1 "Spectral";
+  font-variant-numeric: tabular-nums;
   color: var(--gold);
 }
 

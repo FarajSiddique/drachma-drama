@@ -48,8 +48,8 @@ export type Phase =
   | { readonly kind: "minigame"; readonly id: MinigameId }
   /** A shade won the minigame and picks which rival gets the prize. */
   | { readonly kind: "gift"; readonly shade: Seat; readonly amount: number }
-  /** Everyone from first place to last. */
-  | { readonly kind: "over"; readonly standings: readonly Seat[] };
+  /** Everyone from first place to last, and whether the rounds ran out or only one player was left. */
+  | { readonly kind: "over"; readonly standings: readonly Seat[]; readonly by: "rounds" | "elimination" };
 
 /** The seat that has to act, or null while a minigame runs and once the match is over. */
 export function actor({ phase, turn }: MatchState): Seat | null {

@@ -1,5 +1,8 @@
 import * as T from "three";
+import { calm } from "./calm.ts";
 import { releaseKept } from "./kept.ts";
+import { clamp } from "./math.ts";
+import { sweep } from "./post.ts";
 import { QualityControl } from "./quality.ts";
 import type { Stage } from "./stage.ts";
 
@@ -11,6 +14,13 @@ export interface View {
   resize?(width: number, height: number): void;
   /** Called when it comes on screen, and when something else replaces it. */
   shown?(on: boolean): void;
+}
+
+interface Sweep {
+  /** When it hides everything, on the clock of `performance.now()`. */
+  coversAt: number;
+  /** Milliseconds from its first flame until then, and again until it has gone. */
+  half: number;
 }
 
 const MAX_WIDTH = 1920;
@@ -26,6 +36,7 @@ export class Screen {
   private readonly sizes: ResizeObserver;
   private view: View | null = null;
   private last = 0;
+  private fire: Sweep | null = null;
 
   /** Throws when the browser cannot draw 3D. */
   constructor(parent: HTMLElement) {
@@ -48,6 +59,19 @@ export class Screen {
     this.control.settle();
     this.fit();
     view.shown?.(true);
+  }
+
+  /** Fire sweeps over whatever is on screen. Change views at `coversAt`, and nobody sees the cut. */
+  sweep(fire: Sweep): void {
+    this.fire = fire;
+  }
+  /** Whether any of the fire shows right now. */
+  get burning(): boolean {
+    return this.fire !== null && Math.abs(performance.now() - this.fire.coversAt) < this.fire.half;
+  }
+  /** Calls it off, unless it already covers the screen and has to open again. */
+  stopSweep(): void {
+    if (this.fire && performance.now() < this.fire.coversAt) this.fire = null;
   }
 
   dispose(): void {
@@ -81,6 +105,10 @@ export class Screen {
     if (this.control.frame(elapsed)) this.fit();
     // after a long pause, carry on from where things were
     this.view.frame(Math.min(0.05, elapsed / 1000), now / 1000);
+    sweep.value.set(
+      this.fire ? 1 + clamp((now - this.fire.coversAt) / this.fire.half, -1, 1) : 0,
+      calm.matches ? 1 : 0,
+    );
     this.view.stage.render(now / 1000);
   }
 }

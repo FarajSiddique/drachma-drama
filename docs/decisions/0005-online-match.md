@@ -47,7 +47,6 @@ The first rooms after a first deploy can fail inside Cloudflare. Creating one is
 
 ## Until the other steps land
 
-- Heroes move from space to space without walking, until turns are animated.
-- A minigame shows only its name and everyone's hearts. The browser is ready at once and sends no input, so bots play for everyone.
+- Until the arena is drawn, a minigame shows only its name and everyone's hearts. The browser is ready at once and sends no input, so bots play for everyone.
 
   ![Hearts during the round, then the places](../hound-stand-in.webp)

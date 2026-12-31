@@ -244,9 +244,11 @@ test("a minigame pays by place, and a shade's lower prizes are lost", () => {
   const started = act(setup({ shades: [2] }), { kind: "roll" }, script(face(3), face(3), 0)).match;
   expect(started.phase).toEqual({ kind: "minigame", id: "hound" });
   expect(play(started, 0, { kind: "pass" }, nothing)).toBeNull();
-  const ended = finishMinigame(started, [3, 2, 0, 1], nothing)?.match;
-  expect(ended && money(ended)).toEqual([425, 400, 400, 500]);
-  expect(ended?.turn).toBe(1);
+  const ended = finishMinigame(started, [3, 2, 0, 1], nothing);
+  expect(ended && money(ended.match)).toEqual([425, 400, 400, 500]);
+  expect(ended?.match.turn).toBe(1);
+  // the board shows the prizes in this order, so the winner's has to come last
+  expect(ended?.events.flatMap((e) => (e.kind === "paid" ? [e.to] : []))).toEqual([0, 3]);
 });
 
 test("a shade who wins a minigame picks a living rival for the prize", () => {
@@ -261,7 +263,7 @@ test("a shade who wins a minigame picks a living rival for the prize", () => {
 test("the match ends as soon as one player is left", () => {
   const last = setup({ shades: [3, 1], owned: { 2: 2 }, players: { 0: { money: 5 } } });
   const { match } = act(roll(last, 1, 1).match, { kind: "pay" }, script(0));
-  expect(match.phase).toEqual({ kind: "over", standings: [2, 0, 1, 3] });
+  expect(match.phase).toEqual({ kind: "over", standings: [2, 0, 1, 3], by: "elimination" });
 });
 
 test("after round 10 the richest wins, counting property, and a tie is settled at random", () => {
@@ -276,8 +278,8 @@ test("after round 10 the richest wins, counting property, and a tie is settled a
   const end = (...order: number[]): MatchState["phase"] =>
     act(match, { kind: "roll" }, script(face(1), face(1), ...order)).match.phase;
   // Seats 0, 1 and 3 all finish on 450.
-  expect(end(0.1, 0.2, 0.3, 0.4)).toEqual({ kind: "over", standings: [0, 1, 3, 2] });
-  expect(end(0.4, 0.3, 0.2, 0.1)).toEqual({ kind: "over", standings: [3, 1, 0, 2] });
+  expect(end(0.1, 0.2, 0.3, 0.4)).toEqual({ kind: "over", standings: [0, 1, 3, 2], by: "rounds" });
+  expect(end(0.4, 0.3, 0.2, 0.1)).toEqual({ kind: "over", standings: [3, 1, 0, 2], by: "rounds" });
 });
 
 test("only the player whose turn it is can act", () => {

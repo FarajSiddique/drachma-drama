@@ -37,3 +37,13 @@ A player can switch to the whole board at any time. That is their own choice, so
 ## Reduced motion
 
 For anyone who asked their computer to reduce motion, the screen does not shake or flash, and the camera cuts where it would sweep.
+
+## Without the 3D board
+
+A browser that cannot draw it still gets the dice, duels and eliminations as flat cards. With the board, those cards would cover the very thing they describe, so only a short caption shows.
+
+## How it fits together
+
+- The board always shows the match as it was before the event that is playing. An animation is a function of how far along that event is, so a slow computer drops frames and never falls behind the others.
+- An animation has to end exactly where the next match state starts. `tests/client/director.test.ts` plays whole matches between bots to check it.
+- The fire that sweeps the screen belongs to the renderer (`screen.sweep`), because the board is on one side of it and the minigame's arena on the other. The event lands while the fire covers everything, so nobody sees the change.

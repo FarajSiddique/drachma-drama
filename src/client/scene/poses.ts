@@ -16,7 +16,7 @@ export const BONES = [
   "cape2",
 ] as const;
 export type Bone = (typeof BONES)[number];
-export const MOVES = ["idle", "run", "hop", "dash", "strike", "stun", "cheer"] as const;
+export const MOVES = ["idle", "run", "hop", "dash", "strike", "stun", "cheer", "kneel"] as const;
 export type Move = (typeof MOVES)[number];
 
 /** How each bone is turned. Bones left out stay as they are. */
@@ -169,4 +169,22 @@ const cheer = ({ phase }: Moment): Pose => ({
   lift: abs(sin(phase * 3)) * 0.12,
 });
 
-export const POSES: Record<Move, (at: Moment) => Pose> = { idle, run, hop, dash, strike, stun, cheer };
+const kneel = ({ phase }: Moment): Pose => ({
+  bones: {
+    chest: [0.5],
+    head: [0.6, 0, sin(phase) * 0.05],
+    armL: [-0.15, 0, 0.22],
+    armR: [-0.15, 0, -0.22],
+    foreL: [-0.25],
+    foreR: [-0.25],
+    legL: [-0.2, 0, 0.12],
+    legR: [-0.2, 0, -0.12],
+    shinL: [1.75],
+    shinR: [1.75],
+    cape: [0.05],
+    cape2: [0.1],
+  },
+  lift: -0.52,
+});
+
+export const POSES: Record<Move, (at: Moment) => Pose> = { idle, run, hop, dash, strike, stun, cheer, kneel };

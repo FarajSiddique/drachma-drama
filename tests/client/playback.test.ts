@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { MatchEvent } from "../../src/shared/board/events.ts";
 import type { MatchState } from "../../src/shared/board/match.ts";
-import { PACE, playedMs } from "../../src/shared/board/pace.ts";
+import { eventMs, PACE, playedMs } from "../../src/shared/board/pace.ts";
 import { createMatch, play } from "../../src/shared/board/rules.ts";
 import type { Choice, ServerMessage } from "../../src/shared/protocol.ts";
 
@@ -9,7 +9,7 @@ type Played = Extract<ServerMessage, { type: "played" }>;
 
 const page = { hidden: false, addEventListener: vi.fn<(type: string, run: () => void) => void>() };
 vi.stubGlobal("document", page);
-const { jumpTo, open, pick, playNext, shown } = await import("../../src/client/match/playback.ts");
+const { feed, jumpTo, open, pick, playNext, shown } = await import("../../src/client/match/playback.ts");
 
 /** Seat 0 rolls 1 and 1, stops at the second shrine and claims it. */
 const start = createMatch("styx", () => 0);
@@ -29,6 +29,7 @@ const now = () => ({ at: shown.value?.players[0].at, money: shown.value?.players
 
 beforeEach(() => {
   vi.useFakeTimers();
+  jumpTo(null);
   page.hidden = false;
   jumpTo({ match: start, step: 0, clock: { opensIn: 0, closesIn: PACE.choice } });
 });
@@ -37,7 +38,10 @@ afterEach(() => vi.useRealTimers());
 test("nothing is given away before it has been watched", async () => {
   playNext(roll(), 1);
   expect(now()).toEqual({ at: 0, money: 400, open: undefined });
-  await vi.advanceTimersByTimeAsync(rollMs - 50);
+  await vi.advanceTimersByTimeAsync(eventMs(rolled.events[0]!) - 50);
+  expect(feed.value).toEqual([]);
+  await vi.advanceTimersByTimeAsync(rollMs - eventMs(rolled.events[0]!));
+  expect(feed.value).toHaveLength(1);
   expect(now()).toEqual({ at: 0, money: 400, open: undefined });
   await vi.advanceTimersByTimeAsync(100);
   expect(now()).toEqual({ at: 2, money: 400, open: 1 });

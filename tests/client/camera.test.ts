@@ -1,8 +1,9 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, test } from "vitest";
-import { CameraRig } from "../../src/client/board/camera.ts";
+import { both, CameraRig, closeOn } from "../../src/client/board/camera.ts";
 import type { Covered } from "../../src/client/board/fit.ts";
 import { SPOTS } from "../../src/client/board/styx.ts";
+import type { V3 } from "../../src/client/scene/math.ts";
 
 const WINDOWS = [
   { width: 1024, height: 640 },
@@ -55,4 +56,49 @@ test("the whole-board camera holds still for someone who asked for less motion",
     return camera.position.x;
   });
   expect(new Set(at).size).toBe(1);
+});
+
+/** Where a hero's feet and head are in the window, from 0 to 1. */
+const inWindow = (camera: PerspectiveCamera, [x, y, z]: V3): { x: number; y: number }[] =>
+  [0, 2.4].map((up) => {
+    const p = new Vector3(x, y + up, z).project(camera);
+    return { x: (p.x + 1) / 2, y: (1 - p.y) / 2 };
+  });
+
+test.each(WINDOWS)("a payment shows both players, wherever they stand, in a $width x $height window", (size) => {
+  const covered = COVERS["players on the left"]!;
+  const outside: string[] = [];
+  for (const [i, a] of SPOTS.entries()) {
+    for (const [j, b] of SPOTS.entries()) {
+      if (j <= i) continue;
+      const [rig, camera] = [new CameraRig(), new PerspectiveCamera(36, size.width / size.height)];
+      Object.assign(rig, { size, covered, shot: both(a, b) });
+      rig.frame(camera, 0, 0);
+      const seen = [a, b].flatMap((at) => inWindow(camera, at));
+      const left = covered.left / size.width;
+      if (!seen.every(({ x, y }) => x > left && x < 1 && y > 0 && y < 1)) outside.push(`${i} and ${j}`);
+    }
+  }
+  expect(outside).toEqual([]);
+});
+
+test("someone who chose the whole board keeps it, even during a duel", () => {
+  const [rig, duel, camera] = [new CameraRig(), new CameraRig(), new PerspectiveCamera()];
+  const at = [rig, duel].map((r) => {
+    r.view = "whole";
+    if (r === duel) r.shot = closeOn(SPOTS[4]!, 0.8);
+    r.frame(camera, 0, 0);
+    return camera.position.toArray();
+  });
+  expect(at[1]).toEqual(at[0]);
+});
+
+test("the camera cuts instead of sweeping for someone who asked for less motion", () => {
+  const [rig, camera] = [new CameraRig(), new PerspectiveCamera()];
+  rig.drifts = false;
+  rig.frame(camera, 0.016, 0);
+  const shot = closeOn(SPOTS[12]!, 0.8);
+  rig.shot = shot;
+  rig.frame(camera, 0.016, 0);
+  expect(camera.position.distanceTo(new Vector3(...shot.at))).toBeLessThan(0.001);
 });

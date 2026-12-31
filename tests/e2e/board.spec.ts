@@ -1,9 +1,11 @@
 import { expect, test, type ConsoleMessage, type Page } from "@playwright/test";
 import type { Board } from "../../src/client/board/board.ts";
+import type { SceneName } from "../../src/client/dev/scenes.ts";
 
 declare global {
   interface Window {
     board?: Board | null;
+    playScene?: (name: SceneName | null) => void;
   }
 }
 
@@ -16,7 +18,7 @@ test.setTimeout(120_000);
 const MODELS = /\.glb$/;
 const ready = (page: Page) => page.waitForFunction(() => Boolean(window.board));
 
-test("every sample match draws, and closing the board frees the graphics card", async ({ page }) => {
+test("every sample match and animation draws, and closing the board frees the graphics card", async ({ page }) => {
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(e.message));
   // a shader that does not compile is only a console error
@@ -34,6 +36,19 @@ test("every sample match draws, and closing the board frees the graphics card", 
         }),
     );
   }
+  // between them these use every effect: dice, sparks, coins, words, river fire and the fire that sweeps the screen
+  for (const [scene, seconds] of [
+    ["duel", 3],
+    ["theft", 1.5],
+    ["out", 4],
+    ["to minigame", 3],
+  ] as const) {
+    await page.evaluate((name) => window.playScene?.(name), scene);
+    await page.waitForTimeout(seconds * 1000);
+    // with less motion they have no animation that ends
+    await expect(page.locator(".words .rising")).toHaveCount(0);
+  }
+  await page.evaluate(() => window.playScene?.(null));
   const renderer = await page.evaluateHandle(() => window.board?.screen.renderer);
   const memory = () => renderer.evaluate((r) => (r ? { ...r.info.memory } : null));
   expect((await memory())?.geometries).toBeGreaterThan(50);

@@ -55,7 +55,8 @@ export function finishMinigame(match: MatchState, ranking: readonly Seat[], rand
   if (phase.kind !== "minigame") return null;
   const step = new Step(match, random);
   step.emit({ kind: "minigameEnded", id: phase.id, ranking });
-  for (const [place, seat] of ranking.entries()) {
+  // the winner's prize comes last, because screens show them in this order
+  for (const [place, seat] of [...ranking.entries()].toReversed()) {
     if (!match.shades.includes(seat)) step.pay(null, seat, ECONOMY.minigamePrizes[place] ?? 0, "minigame");
   }
   const [first] = ranking;
@@ -319,7 +320,10 @@ const canKeepOne = (match: MatchState, spaces: readonly number[], amount: number
 
 function endTurn(step: Step): void {
   const next = nextTurn(step.match);
-  if (next === null) return step.wait({ kind: "over", standings: standings(step.match, step.random) });
+  if (next === null) {
+    const by = living(step.match).length < 2 ? "elimination" : "rounds";
+    return step.wait({ kind: "over", standings: standings(step.match, step.random), by });
+  }
   step.emit({ kind: "turn", ...next });
   step.wait({ kind: "roll" });
 }
