@@ -38,7 +38,7 @@ They think at random moments, about eight times a second. When they took turns i
 `src/server/round.ts` runs one round, from the Ready screen to the last place, and sends about 30 snapshots a second.
 
 - **It lives in memory only.** A storage write holds back every message until it lands. The room writes once when a round starts, with a time to start it again. If a restart loses the round, the first message, the first player back or that time starts a new one.
-- **Inputs wait in line, one per tick.** Two at once is a hiccup in the network, so the second waits. More than two is the end of a freeze, which the hero has already walked through, so they count as one and no dash or strike is lost.
+- **One input is used per tick.** When some arrive late, the hero has already walked those ticks, so they count as one, and no dash or strike in them is lost. Letting them wait in line cost up to a tick of extra lag on Cloudflare.
 - **Every snapshot is the whole state** plus what happened since the last one. Rounded to three decimals it is about 1.2 KB.
 - **A client should stop sending while its tab is hidden.** Browsers slow a hidden tab down to about one message a second, which is just enough to keep the bot from taking over.
 

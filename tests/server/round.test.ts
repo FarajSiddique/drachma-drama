@@ -155,6 +155,21 @@ test("a bot takes over after a second of silence, and hands the hero back", asyn
   stopBen();
 });
 
+test("inputs that arrive late together are used at once, and a dash among them still happens", async () => {
+  const { clients } = await land("Ada");
+  const [ada] = clients as [Client];
+  await begin(clients);
+  const { tick } = last(ada, "playing")!.state;
+  await until(() => expect(last(ada, "playing")!.state.tick).toBeGreaterThan(tick + 5));
+  for (const seq of [1, 2, 3, 4]) {
+    ada.send({ type: "input", seq, x: 0, y: 1, dash: seq === 2, strike: false });
+  }
+  await until(() => expect(last(ada, "playing")!.used[0]).toBeGreaterThan(0));
+  const first = all(ada, "playing").find((r) => r.used[0]! > 0)!;
+  expect(first.used[0]).toBe(4);
+  expect(me(first.state, ada).doing.kind).toBe("dash");
+});
+
 test("when only bots are left the rest happens at once, and the match gets the ranking", async () => {
   const { clients } = await land("Ada", "Ben");
   const [ada, ben] = clients as [Client, Client];

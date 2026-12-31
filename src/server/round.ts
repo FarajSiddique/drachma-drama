@@ -149,10 +149,10 @@ export class Round {
   private inputOf(seat: Seat): Input | null {
     if (!this.host.hasPlayer(seat)) return null;
     const controls = this.controls[seat];
-    const { waiting } = controls;
-    // Usually one. Two is a hiccup, so the second waits a tick. More is the end of a freeze, which the hero has already
-    // walked through, so those count as one.
-    const taken = waiting.splice(0, Math.max(1, waiting.length - 1));
+    const { waiting, silent } = controls;
+    // One per tick. After a silence the hero has already walked those ticks, so the inputs for them count as one with
+    // the next. Letting them wait in line instead would leave that player a tick behind for the rest of the round.
+    const taken = waiting.splice(0, Math.max(1 + silent, waiting.length - 1));
     const last = taken.at(-1);
     if (last) {
       const { seq, x, y } = last;
