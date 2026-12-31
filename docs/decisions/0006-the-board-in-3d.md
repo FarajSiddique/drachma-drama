@@ -2,7 +2,7 @@
 
 **Decided:** 31 December 2026
 
-River Styx is drawn with three.js in the look approved in the prototypes: ink shadows, thick outlines and two-color rim light. The board draws whatever match it is given. The renderer and the heroes know nothing about the board, so minigames can use them.
+River Styx is drawn with three.js in the look approved in the prototypes: ink shadows, thick outlines and two-color rim light. The board draws whatever match it is given. The renderer and the heroes (`src/client/scene/`) know nothing about the board, so minigames can use them. The linter enforces that.
 
 ## What players see
 
