@@ -8,7 +8,7 @@ import { statSync } from "node:fs";
 function devPort(): number {
   const root = import.meta.dirname;
   if (statSync(`${root}/.git`).isDirectory()) return 5190;
-  return 5200 + (createHash("sha256").update(root).digest().readUInt16BE() % 400) * 2;
+  return 20_000 + (createHash("sha256").update(root).digest().readUInt16BE() % 10_000) * 2;
 }
 
 export const DEV_PORT = devPort();
