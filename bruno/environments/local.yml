@@ -2,3 +2,5 @@ name: local
 variables:
   - name: base
     value: http://localhost:5190
+  - name: timing
+    value: http://localhost:5191

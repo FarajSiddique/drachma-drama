@@ -11,8 +11,8 @@
     "build": "cf build",
     "deploy": "cf deploy",
     "format": "prettier --write .",
-    "check": "cf workers types && prettier --check . && oxlint --deny-warnings && npm run types",
-    "types": "tsc -p src/shared && tsc -p src/server && tsc -p src/client && tsc -p tests && tsc -p tests/e2e && tsc -p .",
+    "check": "cf workers types && (cd experiments/timing && cf workers types) && prettier --check . && oxlint --deny-warnings && npm run types",
+    "types": "tsc -p src/shared && tsc -p src/server && tsc -p src/client && tsc -p tests && tsc -p tests/e2e && tsc -p experiments/timing && tsc -p experiments/timing/tsconfig.client.json && tsc -p .",
     "test": "vitest run",
     "e2e": "playwright test"
   },

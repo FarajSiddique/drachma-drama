@@ -1,0 +1,4 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["cloudflare.config.ts", "vite.config.ts", "worker.ts", ".cloudflare/types"]
+}

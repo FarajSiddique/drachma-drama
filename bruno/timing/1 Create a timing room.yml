@@ -1,0 +1,19 @@
+info:
+  name: 1 Create a timing room
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: "{{timing}}/api/rooms?place=near"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("timingCode", res.body.code);
+    - type: tests
+      code: |-
+        test("returns a code and a data center", function() {
+          expect(res.status).to.equal(201);
+          expect(res.body.code).to.match(/^[B-Z]{5}$/);
+          expect(res.body.colo).to.match(/^[A-Z]{3}$/);
+        });
