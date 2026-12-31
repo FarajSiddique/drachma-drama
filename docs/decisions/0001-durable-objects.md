@@ -9,7 +9,7 @@ Each room is a Cloudflare Durable Object. It holds the four WebSockets, runs the
 **What this costs us**
 
 - We write our own sync and reconnect code.
-- A deploy or a Cloudflare update can drop every socket and all memory at any time. So the room saves after every change, and clients reconnect to the same seat by token. A minigame that gets cut off is played again.
+- A deploy or a Cloudflare update can drop every socket and all memory at any time. So the room saves after every change, and clients reconnect to the same seat by token. A minigame that gets cut off is played again from its Ready screen.
 - A room stays near whoever created it. Friends far away will have more lag.
 
 ## Is it steady enough for minigames?
