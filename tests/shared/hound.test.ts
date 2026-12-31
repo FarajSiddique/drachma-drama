@@ -262,6 +262,46 @@ test("bots miss about 16% of attacks, whichever seat they play", () => {
   for (const n of missed) expect(Math.abs(n / attacks - 0.16)).toBeLessThan(0.04);
 });
 
+const mirror = (seat: Seat): Seat => SEATS.toReversed()[seat]!;
+const mirrorAll = <T>(bySeat: Record<Seat, T>): [T, T, T, T] => [bySeat[3], bySeat[2], bySeat[1], bySeat[0]];
+const mirrorState = (state: HoundState): HoundState => ({
+  ...state,
+  fighters: mirrorAll(state.fighters),
+  attacks: state.attacks.map((a) => ({ ...a, missedBy: a.missedBy.map(mirror) })),
+});
+const mirrorEvent = (e: HoundEvent): HoundEvent =>
+  e.kind === "shoved"
+    ? { ...e, seat: mirror(e.seat), by: e.by.map(mirror).toSorted((a, b) => a - b) }
+    : { ...e, seat: mirror(e.seat) };
+/** The order does not matter, because the events of one tick are listed by seat. */
+const listed = (events: HoundEvent[]): string[] => events.map((e) => JSON.stringify(e)).toSorted();
+
+// Counting wins would need far too many rounds: taking turns by seat moved them by only 2 points.
+test("no seat has an advantage: with everyone's seat swapped, the same things happen", () => {
+  const random = seeded(3);
+  for (let round = 0; round < 15; round++) {
+    const state = rules.create(random);
+    while (!rules.over(state)) {
+      const swapped = structuredClone(mirrorState(state));
+      const inputs = botInputs(rules, state, random);
+      for (const s of SEATS) {
+        const seed = random() * 2 ** 32;
+        expect(rules.bot(swapped, mirror(s), seeded(seed))).toEqual(rules.bot(state, s, seeded(seed)));
+      }
+      const events = rules.step(state, inputs, random);
+      const swappedEvents = rules.step(swapped, mirrorAll(inputs), random);
+      expect(listed(swappedEvents.map(mirrorEvent))).toEqual(listed(events));
+      const back = mirrorState(swapped);
+      for (const s of SEATS) {
+        expect(back.fighters[s].x).toBeCloseTo(state.fighters[s].x, 6);
+        expect(back.fighters[s].z).toBeCloseTo(state.fighters[s].z, 6);
+        expect(back.fighters[s].hearts).toBe(state.fighters[s].hearts);
+        expect(back.fighters[s].doing).toEqual(state.fighters[s].doing);
+      }
+    }
+  }
+});
+
 test("the hound attacks from the start and gets faster", () => {
   const state = rules.create(middle);
   const random = seeded(2);

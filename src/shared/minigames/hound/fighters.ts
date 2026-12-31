@@ -100,20 +100,23 @@ export function move(f: Fighter): void {
   f.z += (f.vz + f.kz) / TICK_RATE;
 }
 
-/** Heroes cannot stand inside each other, but can dash through. */
+/** Heroes cannot stand inside each other, but can dash through. Every push is measured before anyone moves. */
 export function pushApart(fighters: readonly Fighter[]): void {
   const solid = fighters.filter((f) => isStanding(f) && f.doing.kind !== "dash");
-  for (const [i, a] of solid.entries()) {
-    for (const b of solid.slice(i + 1)) {
-      const d = distance(a, b);
+  const pushes = solid.map((f) => {
+    const push = { x: 0, z: 0 };
+    for (const other of solid) {
+      const d = distance(f, other);
       if (d >= body || d === 0) continue;
       const half = (body - d) / 2 / d;
-      const [dx, dz] = [(a.x - b.x) * half, (a.z - b.z) * half];
-      a.x += dx;
-      a.z += dz;
-      b.x -= dx;
-      b.z -= dz;
+      push.x += (f.x - other.x) * half;
+      push.z += (f.z - other.z) * half;
     }
+    return push;
+  });
+  for (const [i, f] of solid.entries()) {
+    f.x += pushes[i]?.x ?? 0;
+    f.z += pushes[i]?.z ?? 0;
   }
 }
 
