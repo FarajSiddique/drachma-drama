@@ -3,7 +3,8 @@ import { shuffle, type Random } from "../../src/shared/board/chance.ts";
 import type { MatchEvent } from "../../src/shared/board/events.ts";
 import { actor, type MatchState } from "../../src/shared/board/match.ts";
 import { createMatch, finishMinigame, play, type Played } from "../../src/shared/board/rules.ts";
-import { SEATS } from "../../src/shared/heroes.ts";
+import { SEATS, type Seat } from "../../src/shared/heroes.ts";
+import type { Input, MinigameRules } from "../../src/shared/minigames/minigame.ts";
 
 /** The same numbers every time for the same seed (mulberry32). */
 export function seeded(seed: number): Random {
@@ -47,3 +48,11 @@ export function playBots(random: Random): BotMatch {
   }
   return { start, end, steps };
 }
+
+/** What four bots press this tick. */
+export const botInputs = <State>(rules: MinigameRules<State>, state: State, random: Random): Record<Seat, Input> => ({
+  0: rules.bot(state, 0, random),
+  1: rules.bot(state, 1, random),
+  2: rules.bot(state, 2, random),
+  3: rules.bot(state, 3, random),
+});

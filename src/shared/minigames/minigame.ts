@@ -1,3 +1,4 @@
+import type { Random } from "../board/chance.ts";
 import type { Seat } from "../heroes.ts";
 
 export const MINIGAME_IDS = ["hound", "chariot", "fleece"] as const;
@@ -6,11 +7,11 @@ export type MinigameId = (typeof MINIGAME_IDS)[number];
 export const PLAYABLE_MINIGAMES: readonly MinigameId[] = ["hound"];
 
 export const TICK_RATE = 30;
+/** Rules count in whole ticks, so the server and a predicting client can never disagree by a rounding error. */
+export const ticks = (seconds: number): number => Math.round(seconds * TICK_RATE);
 
-/** What one player is pressing this tick. */
+/** What one player is pressing this tick. `x` is right and `y` is towards the camera. Longer than 1 counts as 1. */
 export interface Input {
-  /** Increases by one per tick, so the client can replay inputs the server has not seen yet. */
-  seq: number;
   x: number;
   y: number;
   dash: boolean;
@@ -25,11 +26,14 @@ export interface MinigameRules<State> {
   id: MinigameId;
   /** Seconds. */
   duration: number;
-  create(random: () => number): State;
-  /** Advance one tick of 1 / TICK_RATE seconds. */
-  step(state: State, inputs: Record<Seat, Input>, random: () => number): void;
-  bot(state: State, seat: Seat, random: () => number): Input;
+  create(random: Random): State;
+  /** Advance one tick of 1 / TICK_RATE seconds. Does nothing once the round is over. */
+  step(state: State, inputs: Record<Seat, Input>, random: Random): void;
+  /** Advance one tick for one hero alone, with nothing that depends on chance or on what others press. */
+  predict(state: State, seat: Seat, input: Input): void;
+  /** Only reads the state, so any seat can switch between a player and a bot on any tick. */
+  bot(state: State, seat: Seat, random: Random): Input;
   over(state: State): boolean;
-  /** Seats from first place to last. */
-  ranking(state: State): Seat[];
+  /** Seats from first place to last. Ties are settled by `random`, so call it once per round. */
+  ranking(state: State, random: Random): Seat[];
 }
