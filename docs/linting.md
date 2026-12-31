@@ -16,6 +16,10 @@ A failing check stops the commit and says what to write instead:
 
 ![A commit stopped because a server timer waits a fraction of a millisecond](commit-stopped.webp)
 
+A push that changes the room tests runs them as if the computer were slow:
+
+![A push stopped because four room tests fail on a slow computer](push-stopped.webp)
+
 ## Adding a rule
 
 Use the first of these that can do it:
