@@ -1,0 +1,41 @@
+# Drachma Drama
+
+A browser board game for four friends. Claim shrines, charge tolls, fight over minigames and bankrupt each other across the River Styx, Mount Olympus or the Wine-Dark Sea.
+
+![The lobby, with four heroes and three boards to pick from](docs/lobby.webp)
+
+**So far:** you can create a room, share the link, pick heroes and a board, and get your seat back after a disconnect. The match itself comes next.
+
+## Run it
+
+Needs Node 22.19 or later.
+
+```sh
+npm install
+npm run dev      # http://localhost:5190
+```
+
+| Command          | What it does                                                                   |
+| ---------------- | ------------------------------------------------------------------------------ |
+| `npm run check`  | Formatting, lint and types                                                     |
+| `npm test`       | Rules tests, and room tests inside the Workers runtime                         |
+| `npm run e2e`    | Four real browsers in one room (first time: `npx playwright install chromium`) |
+| `npm run deploy` | Build and deploy to Cloudflare (first time: `npx cf auth login`)               |
+
+To try the API by hand, open `bruno/` in Bruno. Or start the dev server and run `npx @usebruno/cli run rooms --env local` from that folder.
+
+## Where things live
+
+- `src/shared/`: the rules, as plain TypeScript. Runs on the server, in the browser and in tests.
+  - `protocol.ts`: every message between client and server
+  - `names.ts`: every hero, board, god, minigame and money name. Rename things here.
+  - `board/`: spaces, tolls and the shape of a match. `economy.ts` has every balance number.
+  - `boards/`: the board ids
+  - `minigames/`: what each minigame has to provide
+- `src/server/`: `worker.ts` routes requests, `room.ts` is one game room.
+- `src/client/`: `net/` is the connection, `ui/` is menus.
+- `docs/decisions/`: why it is built this way.
+
+## License
+
+None yet. You are welcome to read the code, but all rights are reserved.

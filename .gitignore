@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.cloudflare/
+.dev.vars*
+.env*
+test-results/
+playwright-report/
+*.log
+.DS_Store
+
+# ElevenLabs audio: the license does not allow sharing the files on their own.
+/public/audio/

@@ -1,0 +1,249 @@
+:root {
+  color-scheme: dark;
+  --gold: #f4b63c;
+  --bone: #fff1d8;
+  --ink: #0c0512;
+  --dim: #d9c6d4;
+  --accent: #c4203a;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  min-width: 960px;
+  background: var(--ink);
+  color: var(--bone);
+  font:
+    18px/1.4 "Spectral",
+    Georgia,
+    serif;
+}
+h1,
+legend,
+strong,
+.primary {
+  font-family: "Caesar Dressing", "Spectral", serif;
+  font-weight: 400;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  min-height: 44px;
+  padding: 0.4em 1.1em;
+  border: 2px solid var(--gold);
+  border-radius: 6px;
+  background: var(--ink);
+  cursor: pointer;
+}
+button:hover:enabled {
+  background: #2a1232;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+:focus-visible {
+  outline: 3px solid var(--bone);
+  outline-offset: 2px;
+}
+.primary {
+  background: var(--accent);
+  font-size: 1.35rem;
+}
+.primary:hover:enabled {
+  background: #de2c48;
+}
+main {
+  min-height: 100dvh;
+  background: var(--ink) center / cover;
+}
+
+.home {
+  display: grid;
+  align-items: center;
+  padding: 5vw;
+}
+.panel {
+  width: 27rem;
+  padding: 2rem;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  background: rgb(12 5 18 / 0.92);
+}
+.panel h1 {
+  font-size: 3rem;
+  line-height: 1;
+  margin-bottom: 0.6rem;
+  color: var(--gold);
+}
+form {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1.4rem;
+}
+label {
+  display: grid;
+  gap: 0.3rem;
+}
+.panel input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.3em 0.7em;
+  border: 2px solid #8a6f86;
+  border-radius: 6px;
+  background: #1c0d26;
+}
+.join {
+  grid-template-columns: 1fr auto;
+  align-items: end;
+}
+.code {
+  letter-spacing: 0.2em;
+}
+.error {
+  min-height: 1.4em;
+  margin-top: 0.8rem;
+  color: #ff9a8c;
+}
+
+.notice {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  font-size: 1.3rem;
+}
+
+.lobby {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 1.2rem;
+  padding: 1.6rem 3vw;
+}
+.lobby header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.8rem 1.2rem;
+  border-radius: 10px;
+  background: rgb(12 5 18 / 0.88);
+}
+.lobby h1 {
+  font-size: 2.2rem;
+  line-height: 1.1;
+  color: var(--gold);
+}
+.heroes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.2rem;
+  padding: 0;
+  list-style: none;
+}
+.heroes li {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--ink);
+}
+.hero {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  justify-items: center;
+  padding: 0 0 0.6rem;
+  border: 4px solid var(--hero-dark);
+  border-radius: 10px 10px 0 0;
+  background: var(--hero-dark);
+}
+.hero:hover:enabled {
+  border-color: var(--hero);
+  background: var(--hero-dark);
+}
+.hero:disabled {
+  opacity: 1;
+}
+.hero.mine {
+  border-color: var(--hero);
+}
+.hero img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 40vh;
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+.hero strong {
+  margin-top: 0.4rem;
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+.player {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0.5rem 0.9rem;
+  font-weight: 600;
+}
+.player small {
+  font-weight: 400;
+  color: var(--dim);
+}
+.boards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem 1.2rem;
+  padding: 0.8rem 1.2rem 1.1rem;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(12 5 18 / 0.88);
+}
+.boards legend {
+  float: left;
+  grid-column: 1 / -1;
+  font-size: 1.3rem;
+  color: var(--gold);
+}
+.boards label {
+  position: relative;
+  border: 3px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.boards:disabled label {
+  cursor: default;
+}
+.boards label:has(:checked) {
+  border-color: var(--gold);
+}
+.boards label:has(:focus-visible) {
+  outline: 3px solid var(--bone);
+}
+.boards input {
+  position: absolute;
+  opacity: 0;
+}
+.boards img {
+  width: 100%;
+  height: 6.5rem;
+  object-fit: cover;
+}
+.boards span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0.2rem 0.7rem;
+  background: rgb(12 5 18 / 0.85);
+}
+.offline {
+  position: fixed;
+  inset: 0 0 auto;
+  padding: 0.6rem;
+  text-align: center;
+  background: var(--accent);
+}

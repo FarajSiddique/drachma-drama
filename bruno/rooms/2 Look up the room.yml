@@ -1,0 +1,15 @@
+info:
+  name: 2 Look up the room
+  type: http
+  seq: 2
+http:
+  method: GET
+  url: "{{base}}/api/rooms/{{code}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("is empty and on the default board", function() {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.deep.equal({ code: bru.getVar("code"), board: "styx", host: null, players: [null, null, null, null] });
+        });

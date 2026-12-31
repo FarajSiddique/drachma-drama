@@ -1,0 +1,18 @@
+info:
+  name: 1 Create a room
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: "{{base}}/api/rooms"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("code", res.body.code);
+    - type: tests
+      code: |-
+        test("returns a five letter code", function() {
+          expect(res.status).to.equal(201);
+          expect(res.body.code).to.match(/^[B-Z]{5}$/);
+        });

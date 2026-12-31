@@ -1,0 +1,55 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "import", "unicorn"],
+  "ignorePatterns": ["dist", ".cloudflare"],
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "off"
+  },
+  "overrides": [
+    {
+      "files": ["src/shared/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^([^.v]|v[^a])",
+                "message": "shared/ is rules only: no three.js, Preact, Cloudflare or Node imports."
+              },
+              { "group": ["**/client/**", "**/server/**"], "message": "shared/ cannot depend on client/ or server/." }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/client/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [{ "group": ["**/server/**", "cloudflare:*"], "message": "client/ cannot import server code." }]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/server/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/client/**", "three", "three/**", "preact", "preact/**"],
+                "message": "server/ cannot import browser code."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

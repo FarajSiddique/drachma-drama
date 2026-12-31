@@ -1,0 +1,5 @@
+dist/
+.cloudflare/
+evidence/
+test-results/
+package-lock.json
