@@ -16,9 +16,12 @@ export function preloadBoard(): void {
 
 function draws3d(): boolean {
   const gl = document.createElement("canvas").getContext("webgl2");
+  if (!gl) return false;
+  // the glow and the outlines are drawn in colors brighter than white, which some old graphics cards cannot do
+  const bright = gl.getExtension("EXT_color_buffer_float") ?? gl.getExtension("EXT_color_buffer_half_float");
   // browsers allow only a few of these, so give it straight back
-  gl?.getExtension("WEBGL_lose_context")?.loseContext();
-  return gl !== null;
+  gl.getExtension("WEBGL_lose_context")?.loseContext();
+  return bright !== null;
 }
 
 interface Props {

@@ -18,13 +18,19 @@ export function openBoard(parent: HTMLElement, match: MatchState, you: Seat | nu
     console.error("This browser cannot draw 3D", error);
     return null;
   }
-  const board = new Board(screen, parent, match, you);
-  screen.show(board);
-  return {
-    board,
-    close: () => {
-      board.dispose();
-      screen.dispose();
-    },
-  };
+  try {
+    const board = new Board(screen, parent, match, you);
+    screen.show(board);
+    return {
+      board,
+      close: () => {
+        board.dispose();
+        screen.dispose();
+      },
+    };
+  } catch (error) {
+    // nobody else can close a board that never opened
+    screen.dispose();
+    throw error;
+  }
 }
