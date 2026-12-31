@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import type { Action } from "../../../shared/board/actions.ts";
 import { ECONOMY } from "../../../shared/board/economy.ts";
 import { actor, type MatchState } from "../../../shared/board/match.ts";
@@ -179,7 +179,8 @@ function Menu({ host, camera, onCamera, onEnd, onLeave }: MenuProps) {
 
 /** Space rolls, and a number picks that option. */
 function useKeys(myRoll: boolean, card: Card | null): void {
-  useEffect(() => {
+  // before the button shows, so a key pressed at once is not lost on a slow computer
+  useLayoutEffect(() => {
     const actionFor = (key: string): Action | undefined => {
       if (myRoll) return key === " " || key === "Enter" ? { kind: "roll" } : undefined;
       // Shrines are picked one by one, so a number cannot answer that card.
