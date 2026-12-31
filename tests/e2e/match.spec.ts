@@ -6,6 +6,10 @@ async function startMatch(browser: Browser, errors: string[]): Promise<[Page, Pa
     // separate contexts, because a seat is remembered per browser
     const page = await (await browser.newContext()).newPage();
     page.on("pageerror", (e) => errors.push(e.message));
+    // Two 3D boards are far too slow without a graphics card. The game has to work in a browser without 3D anyway.
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
     await page.goto(url);
     await page.getByLabel("Your name").fill(name);
     await page.getByRole("button", { name: button }).click();
@@ -75,4 +79,22 @@ test("two friends and two bots play, watch each other, reload and end the match"
   await expect(ada.getByRole("button", { name: "Start the match" })).toBeVisible();
   await expect(ben.getByText("The host starts the match")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("the board can be seen whole, and Space still rolls after switching", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 512, height: 320 });
+  await page.goto("/");
+  await page.getByLabel("Your name").fill("Ada");
+  await page.getByRole("button", { name: /Create a room/ }).click();
+  await page.getByRole("button", { name: "Start the match" }).click();
+  await expect(page.locator(".board canvas")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".portraits")).toHaveCSS("opacity", "0");
+  const whole = page.getByRole("button", { name: "Whole board" });
+  await whole.click();
+  await expect(page.locator(".portraits")).toHaveCSS("opacity", "1", { timeout: 15_000 });
+  await expect(roll(page)).toBeVisible({ timeout: 60_000 });
+  await page.keyboard.press("Space");
+  await expect(page.locator(".feed")).toContainText("You rolled", { timeout: 15_000 });
+  await expect(whole).toHaveAttribute("aria-pressed", "true");
 });

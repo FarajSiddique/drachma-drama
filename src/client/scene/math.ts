@@ -1,0 +1,20 @@
+export type V3 = readonly [number, number, number];
+export const TAU = Math.PI * 2;
+export const clamp = (v: number, a = 0, b = 1): number => Math.min(b, Math.max(a, v));
+export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+/** How far to move toward a target this frame. `rate` is roughly how many times a second it closes most of the gap. */
+export const approach = (rate: number, dt: number): number => 1 - Math.exp(-dt * rate);
+
+/** A number from 0 to 1 that looks random but is the same every time, so scenery never changes between visits. */
+export function hash(x: number, y = 0): number {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43_758.5453;
+  return n - Math.floor(n);
+}
+
+/** For lists whose length is known, where a missing item is a bug. */
+export function item<X>(list: readonly X[], i: number): X {
+  const found = list[i];
+  if (found === undefined) throw new Error(`No item ${i} in a list of ${list.length}`);
+  return found;
+}

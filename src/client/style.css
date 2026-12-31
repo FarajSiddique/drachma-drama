@@ -263,3 +263,104 @@ label {
   text-align: center;
   background: var(--accent);
 }
+
+/* The 3D board fills whatever it is put in. */
+.board {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+}
+.board canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.board-wait {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 2rem;
+  background: var(--ink) center / cover;
+}
+.board-wait > * {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  max-width: 30rem;
+  padding: 1.2rem 1.6rem;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  background: rgb(12 5 18 / 0.92);
+  text-align: center;
+}
+.board-wait progress {
+  width: 18rem;
+  height: 0.8rem;
+  accent-color: var(--gold);
+}
+.portraits {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.portraits.on {
+  opacity: 1;
+}
+/* A point at the hero's head. The picture hangs above it. */
+.portrait {
+  --size: 2.9em;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.portrait i {
+  position: absolute;
+  bottom: 8px;
+  left: calc(var(--size) / -2);
+  box-sizing: content-box;
+  width: var(--size);
+  height: var(--size);
+  margin-left: -3px;
+  border: 3px solid var(--hero);
+  border-radius: 50%;
+  outline: 2px solid var(--ink);
+}
+.portrait::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: -6px;
+  border: 6px solid transparent;
+  border-top: 8px solid var(--hero);
+  border-bottom: 0;
+}
+.portrait b {
+  position: absolute;
+  bottom: calc(var(--size) + 10px);
+  left: 0;
+  padding: 0 0.5em;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--bone);
+  color: var(--ink);
+  font-size: 0.85em;
+  line-height: 1.25;
+  translate: -50%;
+}
+.portrait.yours {
+  z-index: 1;
+}
+.portrait.shade {
+  --hero: #2df09a !important;
+}
+.portrait.shade i {
+  filter: grayscale(1) sepia(1) hue-rotate(100deg) saturate(2.5);
+}

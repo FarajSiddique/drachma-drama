@@ -1,0 +1,16 @@
+.samples {
+  position: relative;
+  height: 100dvh;
+}
+/* Covers the same area as the real interface will. */
+.samples nav {
+  position: absolute;
+  top: 80px;
+  left: 20px;
+  display: grid;
+  gap: 8px;
+  width: 230px;
+}
+.samples [aria-pressed="true"] {
+  background: var(--accent);
+}

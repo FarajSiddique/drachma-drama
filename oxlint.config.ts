@@ -1,6 +1,8 @@
 import cloudflare from "@cloudflare/oxlint-config";
 import { defineConfig } from "oxlint";
 
+const NO_SERVER = { group: ["**/server/**", "cloudflare:*"], message: "client/ cannot import server code." };
+
 /**
  * General rules, type checks and import boundaries. Rules about this game's own code are in lint/ast-grep/.
  * lint/canary/ holds code that must fail, so a rule that stops working is noticed.
@@ -74,9 +76,25 @@ export default defineConfig({
     {
       files: ["src/client/**"],
       rules: {
+        "no-restricted-imports": ["error", { patterns: [NO_SERVER] }],
+      },
+    },
+    {
+      files: ["src/client/scene/**"],
+      rules: {
+        // This replaces the rule for client/ above, so it repeats it.
         "no-restricted-imports": [
           "error",
-          { patterns: [{ group: ["**/server/**", "cloudflare:*"], message: "client/ cannot import server code." }] },
+          {
+            patterns: [
+              NO_SERVER,
+              {
+                // Anything up a folder except ../../shared/. The linter's regex has no "not followed by".
+                regex: String.raw`^(\./)*\.\./([^.]|\.\./[^s])`,
+                message: "scene/ is for every board and minigame: it can only import itself, shared/ and packages.",
+              },
+            ],
+          },
         ],
       },
     },

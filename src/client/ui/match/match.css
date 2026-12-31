@@ -10,12 +10,6 @@
   /* The middle of the gap between the players and the cards. */
   --mid: calc(50% - 3.5em);
 }
-.match::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgb(12 5 18 / 0.5);
-}
 .match h2,
 .match h3,
 .match .big {
@@ -204,7 +198,7 @@
   --edge: var(--gold);
   pointer-events: none;
 }
-.board > .tip {
+.behind > .tip {
   position: fixed;
 }
 .tip h3 {
@@ -276,6 +270,10 @@
   padding: 0.35em 0.9em;
   border: 0.12em solid #7a5230;
   border-radius: 0;
+}
+.menu > button[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
 }
 .feed {
   position: absolute;
@@ -620,82 +618,22 @@
   height: 3em;
 }
 
-/* The flat board, until the 3D one */
-.board {
+/* The board */
+.behind {
   position: absolute;
-  inset: 5.4em 0 5.2em;
-  display: grid;
-  place-items: center;
+  inset: 0;
 }
-.flat-board {
-  display: grid;
-  grid-template: repeat(7, 1fr) / repeat(7, 1fr);
-  gap: 0.35em;
-  height: 100%;
-  aspect-ratio: 1.05;
-  padding: 0;
-  list-style: none;
-  translate: -3.5em 0;
-}
-.space {
-  position: relative;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  justify-items: center;
-  align-items: center;
-  padding: 0.35em 0.3em 0.15em;
-  border: 0.16em solid #5a4030;
-  background: rgb(15 7 22 / 0.9);
-  color: var(--c);
-}
-.space .icon {
-  width: 2em;
-  height: 2em;
-}
-.space span {
-  font-size: 0.9em;
-  color: var(--dim);
-}
-.space.owned {
-  border-color: var(--own);
-  background: color-mix(in oklab, var(--own) 30%, var(--panel));
-}
-.space.temple {
-  outline: 0.2em solid var(--gold);
-  outline-offset: 0.05em;
-}
-.space:hover {
-  background: #331b40;
-}
-.token {
-  z-index: 1;
-  width: 2em;
-  height: 2em;
-  border: 0.18em solid var(--c);
-  border-radius: 50%;
-  overflow: hidden;
+/* What the players, the feed, the title, the roll button and any open card leave. The whole board fits in it. */
+.free {
+  position: absolute;
+  inset: 5.4em 1.6em 5.2em 18.5em;
   pointer-events: none;
 }
-.token .face {
-  width: 100%;
-  height: 100%;
-  object-position: 50% 6%;
+.match:has(section.card:not(.results)) .free {
+  right: 27em;
 }
-.token.shade {
-  filter: grayscale(1);
-  opacity: 0.55;
-}
-.token[data-seat="0"] {
-  place-self: start;
-}
-.token[data-seat="1"] {
-  place-self: start end;
-}
-.token[data-seat="2"] {
-  place-self: end start;
-}
-.token[data-seat="3"] {
-  place-self: end;
+.match:has(.card.wide) .free {
+  right: 33em;
 }
 
 .ask {

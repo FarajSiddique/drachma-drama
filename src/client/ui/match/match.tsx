@@ -1,21 +1,21 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import type { Action } from "../../../shared/board/actions.ts";
 import { ECONOMY } from "../../../shared/board/economy.ts";
 import { actor, type MatchState } from "../../../shared/board/match.ts";
 import { HEROES, type Seat } from "../../../shared/heroes.ts";
 import type { RoomView } from "../../../shared/protocol.ts";
+import type { ViewName } from "../../board/camera.ts";
 import { cardFor, type Card } from "../../match/cards.ts";
 import { isMe, nameOf, possessive, who, whom } from "../../match/people.ts";
 import { feed, open, pick, stage } from "../../match/playback.ts";
 import { act, send } from "../../net/connection.ts";
 import { mySeat } from "../../net/room.ts";
 import { Ask } from "./ask.tsx";
-import { Board } from "./board.tsx";
+import { MatchBoard } from "./board.tsx";
 import { ChoiceCard } from "./choice-card.tsx";
 import "./match.css";
 import { Players } from "./players.tsx";
 import { Results } from "./results.tsx";
-import { SpaceTip } from "./space-tip.tsx";
 import { Spotlight } from "./spotlight.tsx";
 
 const toLobby = (): void => void send({ type: "toLobby" });
@@ -43,14 +43,15 @@ function choosing(match: MatchState, view: RoomView): Choosing | null {
 
 export function Match({ match, view, onLeave }: { match: MatchState; view: RoomView; onLeave: () => void }) {
   const { phase } = match;
+  const [camera, setCamera] = useState<ViewName>("close");
   const choice = choosing(match, view);
   const host = view.host === mySeat.value;
   const standings = phase.kind === "over" && open.value ? phase.standings : null;
 
   return (
-    <main class="match" style={{ backgroundImage: `url(/boards/${match.board}.webp)` }}>
+    <main class="match">
       <h1 class="sr-only">Room {view.code}</h1>
-      <HoverBoard match={match} />
+      <MatchBoard match={match} playing={stage.value} view={camera} />
       <Players
         match={match}
         view={view}
@@ -63,7 +64,7 @@ export function Match({ match, view, onLeave }: { match: MatchState; view: RoomV
         </p>
         <h2 aria-live="polite">{banner(match, choice?.card ?? null)}</h2>
       </header>
-      <Menu host={host && !standings} onEnd={toLobby} onLeave={onLeave} />
+      <Menu host={host && !standings} camera={camera} onCamera={setCamera} onEnd={toLobby} onLeave={onLeave} />
       <Feed />
       {standings ? (
         <Results match={match} standings={standings} onLobby={host ? toLobby : null} />
@@ -120,28 +121,35 @@ function banner(match: MatchState, card: Card | null): string {
   return card ? `${nameOf(seat)} is deciding` : `${possessive(nameOf(seat))} turn`;
 }
 
-function HoverBoard({ match }: { match: MatchState }) {
-  const [space, setSpace] = useState<number | null>(null);
-  const [{ x, y }, setMouse] = useState({ x: 0, y: 0 });
-  return (
-    <div class="board" onPointerMove={(e) => setMouse({ x: e.clientX, y: e.clientY })}>
-      <Board match={match} playing={stage.value} onHover={setSpace} />
-      {space !== null && <SpaceTip match={match} space={space} x={x} y={y} />}
-    </div>
-  );
-}
+/** A click must not leave a button focused, or Space would press it again instead of rolling. Tab still reaches it. */
+const unfocused = (e: MouseEvent): void => e.preventDefault();
 
-function Menu({ host, onEnd, onLeave }: { host: boolean; onEnd: () => void; onLeave: () => void }) {
+interface MenuProps {
+  host: boolean;
+  camera: ViewName;
+  onCamera: (camera: ViewName) => void;
+  onEnd: () => void;
+  onLeave: () => void;
+}
+function Menu({ host, camera, onCamera, onEnd, onLeave }: MenuProps) {
   const [asking, setAsking] = useState<"leave" | "end" | null>(null);
   const close = (): void => setAsking(null);
   return (
     <nav class="menu" aria-label="Match">
+      <button
+        type="button"
+        onMouseDown={unfocused}
+        aria-pressed={camera === "whole"}
+        onClick={() => onCamera(camera === "whole" ? "close" : "whole")}
+      >
+        Whole board
+      </button>
       {host && (
-        <button type="button" onClick={() => setAsking("end")}>
+        <button type="button" onMouseDown={unfocused} onClick={() => setAsking("end")}>
           End match
         </button>
       )}
-      <button type="button" onClick={() => setAsking("leave")}>
+      <button type="button" onMouseDown={unfocused} onClick={() => setAsking("leave")}>
         Leave
       </button>
       {asking === "leave" && (
@@ -171,7 +179,8 @@ function Menu({ host, onEnd, onLeave }: { host: boolean; onEnd: () => void; onLe
 
 /** Space rolls, and a number picks that option. */
 function useKeys(myRoll: boolean, card: Card | null): void {
-  useEffect(() => {
+  // before the button shows, so a key pressed at once is not lost on a slow computer
+  useLayoutEffect(() => {
     const actionFor = (key: string): Action | undefined => {
       if (myRoll) return key === " " || key === "Enter" ? { kind: "roll" } : undefined;
       // Shrines are picked one by one, so a number cannot answer that card.

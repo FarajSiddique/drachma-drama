@@ -1,13 +1,15 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { BOARD_IDS, PLAYABLE_BOARDS } from "../../shared/boards/boards.ts";
 import { HEROES, SEATS } from "../../shared/heroes.ts";
 import { NAMES } from "../../shared/names.ts";
 import type { RoomView } from "../../shared/protocol.ts";
+import { preloadBoard } from "../board/view.tsx";
 import { send } from "../net/connection.ts";
 import { mySeat } from "../net/room.ts";
 
 export function Lobby({ view }: { view: RoomView }) {
   const [copied, setCopied] = useState(false);
+  useEffect(preloadBoard, []);
   const host = view.host === mySeat.value;
   const invite = async (): Promise<void> => {
     try {
