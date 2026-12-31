@@ -127,8 +127,10 @@ test("the next choice waits until the last one has been shown", async () => {
 
 test("a player who does nothing for 45 seconds has one choice made for them", async () => {
   const { code, clients } = await start("Ada");
-  const ada = clients[0]!;
-  await untilTurnOf(ada, code);
+  await untilTurnOf(clients[0]!, code);
+  // A minigame at 100 times the speed may have just ended, so what Ada was told is already old. Joining again asks anew.
+  const ada = await Client.join(code, "Ada", clients[0]!.token);
+  await vi.waitFor(() => expect(ada.start).not.toBeNull());
   const { closesIn } = ada.now.clock;
   expect(await playOn(ada, code)).toBeGreaterThan(closesIn - 1000);
   expect(ada.now).toMatchObject({ choice: { seat: 0, by: "clock" } });

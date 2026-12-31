@@ -7,7 +7,7 @@ import type { HoundState } from "../../src/shared/minigames/hound/state.ts";
 import { TICK_RATE } from "../../src/shared/minigames/minigame.ts";
 import type { Playing, Saved } from "../../src/server/saved.ts";
 import type { RoundView } from "../../src/shared/protocol.ts";
-import { Client, controlTime, createRoom, nextAlarm, setSpeed } from "./client.ts";
+import { Client, controlTime, createRoom, jump, nextAlarm, setSpeed } from "./client.ts";
 
 /** Ten seconds of game per second of test. The room still does every tick. */
 const FAST = 10;
@@ -99,13 +99,15 @@ test("a round starts once everyone here is ready, after a countdown", async () =
 });
 
 test("a round starts after 20 seconds without everyone, and not before", async () => {
+  setSpeed(1);
   const { clients } = await land("Ada", "Ben");
   const [ada] = clients as [Client, Client];
+  jump(PACE.ready - 2000);
+  // The room looks at the clock again whenever someone gets ready.
   ada.send({ type: "ready" });
-  const from = Date.now();
+  await until(() => expect(last(ada, "ready")!.ready).toEqual([ada.seat]));
+  expect(last(ada, "countdown")).toBeUndefined();
   await until(() => expect(last(ada, "countdown")).toBeDefined());
-  expect(Date.now() - from).toBeGreaterThan(PACE.ready - 2000);
-  expect(Date.now() - from).toBeLessThan(PACE.ready + 2000);
 });
 
 test("someone who leaves does not hold up the others", async () => {
