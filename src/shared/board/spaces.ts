@@ -7,6 +7,7 @@ export type Space =
   | { kind: Exclude<SpaceKind, "shrine"> }
   /** `side` is 0 to 3 and matches the board's gods. Level 1 is a shrine, level 2 a temple. */
   | { kind: "shrine"; side: number; price: number; owner: Seat | null; level: 1 | 2 };
+export const SPACE_COUNT = 24;
 export type Shrine = Extract<Space, { kind: "shrine" }>;
 
 const SIDES = [0, 1, 2, 3] as const;
@@ -43,7 +44,12 @@ export function toll(shrine: Shrine, spaces: readonly Space[], round: number): n
   );
 }
 
+export const templeCost = (shrine: Shrine): number => nearest5(shrine.price * ECONOMY.templeCost);
+
+/** What a shrine counts for, both in the final score and when paying a debt. */
+export const shrineWorth = (shrine: Shrine): number => shrine.price * shrine.level;
+
 /** Money plus property, which decides the winner after the last round. */
 export function netWorth(seat: Seat, money: number, spaces: readonly Space[]): number {
-  return spaces.reduce((sum, s) => sum + (s.kind === "shrine" && s.owner === seat ? s.price * s.level : 0), money);
+  return spaces.reduce((sum, s) => sum + (s.kind === "shrine" && s.owner === seat ? shrineWorth(s) : 0), money);
 }

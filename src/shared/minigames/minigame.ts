@@ -2,6 +2,8 @@ import type { Seat } from "../heroes.ts";
 
 export const MINIGAME_IDS = ["hound", "chariot", "fleece"] as const;
 export type MinigameId = (typeof MINIGAME_IDS)[number];
+/** The ones that are built. A match only picks from these. */
+export const PLAYABLE_MINIGAMES: readonly MinigameId[] = ["hound"];
 
 export const TICK_RATE = 30;
 

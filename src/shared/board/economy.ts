@@ -14,4 +14,20 @@ export const ECONOMY = {
   /** Cost of raising a shrine to a temple, as a share of its price. */
   templeCost: 0.8,
   minigamePrizes: [100, 50, 25, 0],
+  /** Taken at the thieves' crossing. */
+  thief: 60,
+  /** `carry` is spaces, the rest is money. */
+  fates: { lose: 50, gain: 70, tithe: 25, carry: 2 },
+  /** Money now, extra spaces on the next roll, and pips added in the next duel. */
+  boons: { gold: 90, swift: 3, wrath: 2 },
+  /** How bots play. It changes how harsh a match is, because bots also cover for players who drop. */
+  bot: {
+    /** Money a bot keeps back when it buys a shrine or raises a temple. */
+    keepAfterShrine: 30,
+    keepAfterTemple: 60,
+    /** The smallest toll worth spending a ward on. */
+    wardFrom: 100,
+    /** Chance of a duel when nothing else calls for one. */
+    gamble: 0.2,
+  },
 } as const;

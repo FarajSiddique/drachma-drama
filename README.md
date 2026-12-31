@@ -4,7 +4,7 @@ A browser board game for four friends. Claim shrines, charge tolls, fight over m
 
 ![The lobby, with four heroes and three boards to pick from](docs/lobby.webp)
 
-**So far:** you can create a room, share the link, pick heroes and a board, and get your seat back after a disconnect. The match itself comes next.
+**So far:** you can create a room, share the link, pick heroes and a board, and get your seat back after a disconnect. The rules of a match are written and tested. Playing one online comes next.
 
 ## Run it
 
@@ -20,6 +20,7 @@ npm run dev      # http://localhost:5190
 | `npm run check`  | Formatting, lint and types. Also runs before every commit                      |
 | `npm run fix`    | Repair formatting and simple lint errors                                       |
 | `npm test`       | Rules tests, and room tests inside the Workers runtime                         |
+| `npm run sim`    | 20,000 matches between bots, to check the numbers in `economy.ts`              |
 | `npm run e2e`    | Four real browsers in one room (first time: `npx playwright install chromium`) |
 | `npm run deploy` | Build and deploy to Cloudflare (first time: `npx cf auth login`)               |
 
@@ -29,8 +30,8 @@ To try the API by hand, open `bruno/` in Bruno. Or start the dev server and run 
 
 - `src/shared/`: the rules, as plain TypeScript. Runs on the server, in the browser and in tests.
   - `protocol.ts`: every message between client and server
-  - `names.ts`: every hero, board, god, minigame and money name. Rename things here.
-  - `board/`: spaces, tolls and the shape of a match. `economy.ts` has every balance number.
+  - `names.ts`: every hero, board, god, minigame, boon, fate and money name. Rename things here.
+  - `board/`: a whole match. `rules.ts` plays an action, `events.ts` lists what can happen, `bot.ts` picks an action. `economy.ts` has every balance number.
   - `boards/`: the board ids
   - `minigames/`: what each minigame has to provide
 - `src/server/`: `worker.ts` routes requests, `room.ts` is one game room.
