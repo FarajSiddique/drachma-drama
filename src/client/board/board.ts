@@ -1,7 +1,6 @@
 import type { MatchState } from "../../shared/board/match.ts";
 import { HEROES, SEATS, type Seat } from "../../shared/heroes.ts";
 import { Hero } from "../scene/hero.ts";
-import { Hound } from "../scene/hound.ts";
 import { ring } from "../scene/ink.ts";
 import { item } from "../scene/math.ts";
 import { STYX_LOOK } from "../scene/palette.ts";
@@ -12,7 +11,7 @@ import type { Covered } from "./fit.ts";
 import { Hover } from "./hover.ts";
 import { place } from "./places.ts";
 import { Portraits } from "./portraits.ts";
-import { scenery } from "./scenery.ts";
+import { scenery, theHound } from "./scenery.ts";
 import { SpaceKit, SpaceModel } from "./space.ts";
 
 /** For players who asked their computer to reduce motion. */
@@ -36,7 +35,7 @@ export class Board implements View {
   /** Runs before the heroes strike a pose. Heroes it does not pose stand idle. */
   onFrame: Tick = () => {};
   private readonly kit = new SpaceKit();
-  private readonly hound = new Hound();
+  private readonly hound = theHound();
   private readonly turnRing = ring(0.8, 0.98, "#fff", 1);
   private readonly hover: Hover;
   private readonly portraits: Portraits;
@@ -49,8 +48,6 @@ export class Board implements View {
     this.spaces = match.spaces.map((space, i) => new SpaceModel(this.kit, i, space));
     this.hover = new Hover(screen.renderer.domElement, match.spaces);
     this.portraits = new Portraits(parent, you);
-    this.hound.root.position.set(0, -0.35, -1.6);
-    this.hound.root.scale.setScalar(1.02);
     this.stage.scene.add(
       ...scenery(),
       this.hound.root,

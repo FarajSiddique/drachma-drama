@@ -1,6 +1,7 @@
 import type * as T from "three";
 import { backdrop, flame, lamp, liquid } from "../scene/elements.ts";
 import { inked, type Part } from "../scene/ink.ts";
+import { Hound } from "../scene/hound.ts";
 import { hash, item, TAU } from "../scene/math.ts";
 import { solid } from "../scene/models.ts";
 import { GILT, LAVA, RIVER_FIRE, ROCK, STONE } from "../scene/palette.ts";
@@ -101,6 +102,15 @@ const BRAZIERS = [
   [9, -1, -13, 1.7],
 ] as const;
 
+const DAIS = [0, -0.35, -1.6] as const;
+/** The hound on its dais. */
+export function theHound(): Hound {
+  const hound = new Hound();
+  hound.root.position.set(...DAIS);
+  hound.root.scale.setScalar(1.02);
+  return hound;
+}
+
 /** Everything on the Styx board that is the same in every match, apart from the hound. */
 export function scenery(): T.Object3D[] {
   const river = liquid(130, 110, LAVA, { scale: 0.2, speed: 0.16, line: 0.95, toward: [0.9, 0.25] });
@@ -109,7 +119,7 @@ export function scenery(): T.Object3D[] {
   door.position.set(0, -1.6, -18);
   door.scale.set(0.95, 0.82, 1);
   const stones = [
-    solid("dais", [["#6a3f6c", "#160818"], GILT], { at: [0, -0.35, -1.6] }),
+    solid("dais", [["#6a3f6c", "#160818"], GILT], { at: DAIS }),
     ...path(),
     ...ruins(),
     ...rocks(),

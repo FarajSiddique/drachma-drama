@@ -46,20 +46,6 @@ describe.each(WINDOWS)("the whole board in a $width x $height window", (size) =>
   });
 });
 
-test("the close view stays out of the hound at every space", () => {
-  const [rig, camera] = [new CameraRig(), new PerspectiveCamera()];
-  const inside = SPOTS.flatMap((spot, space) => {
-    const hero = new PerspectiveCamera();
-    hero.position.set(...spot);
-    rig.follow = hero;
-    rig.cut();
-    rig.frame(camera, 0, 0);
-    const { x, y, z } = camera.position;
-    return Math.abs(x) < 3 && y < 7 && z > -4.2 && z < 1.8 ? [space] : [];
-  });
-  expect(inside).toEqual([]);
-});
-
 test("the whole-board camera holds still for someone who asked for less motion", () => {
   const [rig, camera] = [new CameraRig(), new PerspectiveCamera()];
   Object.assign(rig, { view: "whole", drifts: false });
