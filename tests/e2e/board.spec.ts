@@ -45,8 +45,6 @@ test("every sample match and animation draws, and closing the board frees the gr
   ] as const) {
     await page.evaluate((name) => window.playScene?.(name), scene);
     await page.waitForTimeout(seconds * 1000);
-    // with less motion they have no animation that ends
-    await expect(page.locator(".words .rising")).toHaveCount(0);
   }
   await page.evaluate(() => window.playScene?.(null));
   const renderer = await page.evaluateHandle(() => window.board?.screen.renderer);
@@ -83,6 +81,19 @@ test("hovering reports each space, and the camera holds still with reduced motio
   }
   await page.mouse.move(512, 620);
   await expect(page.getByRole("status")).toHaveText("No space");
+});
+
+test("with reduced motion, numbers over the board still go away", async ({ page }) => {
+  await page.goto("/dev/board?view=whole");
+  await ready(page);
+  await page.evaluate(() => {
+    // they are page elements, and drawing the picture would leave no time to look at them
+    if (window.board) window.board.stage.scene.visible = false;
+    window.playScene?.("theft");
+  });
+  const numbers = page.locator(".words .rising");
+  await numbers.first().waitFor();
+  await expect(numbers).toHaveCount(0);
 });
 
 test("a download that fails twice still arrives", async ({ page }) => {
