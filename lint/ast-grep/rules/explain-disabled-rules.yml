@@ -1,0 +1,17 @@
+id: explain-disabled-rules
+language: TypeScript
+severity: error
+message: Say which rule you are turning off, for one line only, and why.
+note: |
+  Write `// oxlint-disable-next-line <rule> -- <reason>` or `// ast-grep-ignore: <rule> -- <reason>`.
+  Fix the code instead if you can.
+ignores:
+  - lint/canary/**
+rule:
+  kind: comment
+  regex: (oxlint|eslint)-disable|ast-grep-ignore|@ts-(ignore|nocheck|expect-error)
+  not:
+    any:
+      - regex: ^// oxlint-disable-next-line \S+(, \S+)* -- \S
+      - regex: "^// ast-grep-ignore: \\S+ -- \\S"
+      - regex: "^// @ts-expect-error -- \\S"

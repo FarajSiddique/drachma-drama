@@ -1,5 +1,12 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "types": ["node"] },
-  "include": ["cloudflare.config.ts", "vite.config.ts", "vitest.config.ts", "playwright.config.ts", ".cloudflare/types"]
+  "include": [
+    "cloudflare.config.ts",
+    "oxlint.config.ts",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    ".cloudflare/types"
+  ]
 }

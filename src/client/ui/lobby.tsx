@@ -24,7 +24,11 @@ export function Lobby({ code, name, onLeave }: { code: string; name: string; onL
     return (
       <main class="notice">
         <p role="status">{stopped ?? "Joining the room"}</p>
-        {stopped && <button onClick={onLeave}>Back to start</button>}
+        {stopped && (
+          <button type="button" onClick={onLeave}>
+            Back to start
+          </button>
+        )}
       </main>
     );
   }
@@ -45,7 +49,9 @@ export function Lobby({ code, name, onLeave }: { code: string; name: string; onL
           <h1>Room {view.code}</h1>
           <p>{NAMES.boards[view.board].name}. Empty seats are played by bots.</p>
         </div>
-        <button onClick={() => void invite()}>{copied ? "Link copied" : "Copy invite link"}</button>
+        <button type="button" onClick={() => void invite()}>
+          {copied ? "Link copied" : "Copy invite link"}
+        </button>
       </header>
 
       <ul class="heroes" aria-label="Heroes">
@@ -57,6 +63,7 @@ export function Lobby({ code, name, onLeave }: { code: string; name: string; onL
           return (
             <li key={hero.id} style={{ "--hero": hero.color, "--hero-dark": hero.dark }}>
               <button
+                type="button"
                 class={mine ? "hero mine" : "hero"}
                 disabled={mine || player?.connected}
                 aria-label={`Play as ${heroName}`}

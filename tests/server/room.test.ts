@@ -1,14 +1,22 @@
 import { evictDurableObject, runDurableObjectAlarm } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
+import { parse } from "valibot";
 import { expect, test, vi } from "vitest";
-import { CLOSE, isRoomCode, type ClientMessage, type RoomView, type ServerMessage } from "../../src/shared/protocol.ts";
+import {
+  CLOSE,
+  CreatedRoom,
+  isRoomCode,
+  type ClientMessage,
+  type RoomView,
+  type ServerMessage,
+} from "../../src/shared/protocol.ts";
 
 const url = (path: string): string => `https://game.test/api/rooms${path}`;
 
 async function createRoom(): Promise<string> {
   const response = await exports.default.fetch(url(""), { method: "POST" });
   expect(response.status).toBe(201);
-  return ((await response.json()) as { code: string }).code;
+  return parse(CreatedRoom, await response.json()).code;
 }
 
 class Client {
@@ -16,7 +24,9 @@ class Client {
   seat: number | null = null;
   token = "";
   closed: number | null = null;
-  private constructor(private socket: WebSocket) {
+  private readonly socket: WebSocket;
+  private constructor(socket: WebSocket) {
+    this.socket = socket;
     socket.addEventListener("message", (event) => {
       const message = JSON.parse(event.data as string) as ServerMessage;
       if (message.type === "room") this.room = message.room;

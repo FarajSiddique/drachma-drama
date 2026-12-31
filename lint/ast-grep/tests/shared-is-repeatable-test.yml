@@ -1,0 +1,12 @@
+id: shared-is-repeatable
+valid:
+  - "const roll = (random: () => number) => 1 + Math.floor(random() * 6);"
+  - "const at = new Date(savedAt);"
+invalid:
+  - "const roll = 1 + Math.floor(Math.random() * 6);"
+  - "const seed = pick(Math.random);"
+  - "const started = Date.now();"
+  - "const now = new Date();"
+  - "const now = performance.now();"
+  - "const id = crypto.randomUUID();"
+  - "setTimeout(next, 1000);"

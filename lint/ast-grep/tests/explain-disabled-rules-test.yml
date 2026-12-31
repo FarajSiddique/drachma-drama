@@ -1,0 +1,12 @@
+id: explain-disabled-rules
+valid:
+  - "// oxlint-disable-next-line no-console -- shown to whoever runs the script"
+  - "// @ts-expect-error -- the types are missing this option"
+  - "// players can disable sound"
+invalid:
+  - "// oxlint-disable-next-line no-console"
+  - "/* oxlint-disable */"
+  - "/* eslint-disable no-console -- noisy */"
+  - "// @ts-ignore -- broken types"
+  - "// @ts-expect-error"
+  - "// ast-grep-ignore"

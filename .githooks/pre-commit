@@ -1,0 +1,3 @@
+#!/bin/sh
+# The same command CI runs. `npm run fix` repairs formatting and the simple lint errors.
+npm run --silent check || { echo "Commit stopped. Try: npm run fix"; exit 1; }

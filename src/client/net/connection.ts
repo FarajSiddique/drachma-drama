@@ -23,7 +23,8 @@ export function connect(code: string, name: string): void {
     ws.send(JSON.stringify({ type: "join", name, token: read(tokenKey) } satisfies ClientMessage));
   });
   ws.addEventListener("message", (event) => {
-    const message = JSON.parse(event.data as string) as ServerMessage;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- our own server wrote it, from this same type
+    const message = JSON.parse(String(event.data)) as ServerMessage;
     if (message.type === "seated") {
       write(tokenKey, message.token);
       mySeat.value = message.seat;
@@ -34,6 +35,7 @@ export function connect(code: string, name: string): void {
   });
   ws.addEventListener("close", (event) => {
     if (socket !== ws) return;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- CLOSE is a constant, so its keys are known
     const final = (Object.keys(CLOSE) as (keyof typeof CLOSE)[]).find((reason) => CLOSE[reason] === event.code);
     status.value = final ?? "connecting";
     if (final) ws.close();

@@ -22,6 +22,10 @@ export type ServerMessage =
   /** Sent once to a player who joins. The token reclaims the seat after a disconnect. */
   { type: "seated"; seat: Seat; token: string } | { type: "room"; room: RoomView };
 
+/** What `POST /api/rooms` returns. */
+export const CreatedRoom = v.object({ code: v.string() });
+export type CreatedRoom = v.InferOutput<typeof CreatedRoom>;
+
 export interface RoomView {
   code: string;
   board: BoardId;

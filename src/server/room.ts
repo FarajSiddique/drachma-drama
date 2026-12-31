@@ -105,7 +105,8 @@ export class Room extends DurableObject {
     old?.serializeAttachment(null);
     old?.close(CLOSE.replaced, "Joined from another tab");
 
-    const player: Player = { name, token: own === undefined ? crypto.randomUUID() : room.players[seat]!.token };
+    const returning = own === undefined ? null : room.players[own];
+    const player: Player = { name, token: returning?.token ?? crypto.randomUUID() };
     socket.serializeAttachment(seat);
     const hostHere = room.host !== null && this.socketOf(room.host) !== undefined;
     this.save({ ...room, host: hostHere ? room.host : seat, players: room.players.with(seat, player) });
@@ -116,7 +117,8 @@ export class Room extends DurableObject {
   /** Heroes belong to seats, so picking one moves the player to that seat. */
   private pickHero(socket: WebSocket, room: Saved, from: Seat, to: Seat): void {
     if (from === to || this.socketOf(to) !== undefined) return;
-    const player = room.players[from]!;
+    const player = room.players[from];
+    if (!player) return;
     socket.serializeAttachment(to);
     this.save({
       ...room,
@@ -144,5 +146,6 @@ export class Room extends DurableObject {
   }
 }
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only this file writes attachments
 const seatOf = (socket: WebSocket): Seat | null => socket.deserializeAttachment() as Seat | null;
 const send = (socket: WebSocket, message: ServerMessage): void => socket.send(JSON.stringify(message));

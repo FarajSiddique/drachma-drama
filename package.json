@@ -10,11 +10,13 @@
     "dev": "cf dev",
     "build": "cf build",
     "deploy": "cf deploy",
-    "format": "prettier --write .",
-    "check": "cf workers types && prettier --check . && oxlint --deny-warnings && npm run types",
-    "types": "tsc -p src/shared && tsc -p src/server && tsc -p src/client && tsc -p tests && tsc -p tests/e2e && tsc -p .",
-    "test": "vitest run",
-    "e2e": "playwright test"
+    "fix": "oxlint --fix; prettier --write .",
+    "check": "cf workers types && prettier --check . && npm run lint && npm run types",
+    "lint": "oxlint --deny-warnings && ast-grep scan --error=unused-suppression",
+    "types": "tsc -p src/shared && tsc -p src/server && tsc -p src/client && tsc -p tests && tsc -p tests/e2e && tsc -p lint/canary && tsc -p .",
+    "test": "ast-grep test --skip-snapshot-tests && vitest run",
+    "e2e": "playwright test",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@fontsource/caesar-dressing": "^6.0.0",
@@ -25,6 +27,8 @@
     "valibot": "^1.6.0"
   },
   "devDependencies": {
+    "@ast-grep/cli": "^0.51.4",
+    "@cloudflare/oxlint-config": "^0.4.0",
     "@cloudflare/vite-plugin": "^2.2.3",
     "@cloudflare/vitest-plugin": "^1.13.2",
     "@playwright/test": "^1.66.1",
@@ -32,6 +36,7 @@
     "cf": "^1.4.0",
     "oxlint": "^1.100.0",
     "prettier": "^3.10.3",
+    "tsrs": "^7.1.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

@@ -1,4 +1,4 @@
-import { ROOM_CODE_LENGTH, ROOM_CODE_LETTERS, isRoomCode } from "../shared/protocol.ts";
+import { ROOM_CODE_LENGTH, ROOM_CODE_LETTERS, isRoomCode, type CreatedRoom } from "../shared/protocol.ts";
 
 export { Room } from "./room.ts";
 
@@ -17,14 +17,15 @@ function randomCode(): string {
 export default {
   async fetch(request, _env, ctx) {
     const [api, rooms, code, action, ...rest] = new URL(request.url).pathname.split("/").filter(Boolean);
-    if (api !== "api" || rooms !== "rooms" || rest.length) return error(404, "Not found");
+    if (api !== "api" || rooms !== "rooms" || rest.length > 0) return error(404, "Not found");
 
     if (code === undefined) {
       if (request.method !== "POST") return error(405, "Use POST to create a room");
       for (let i = 0; i < 5; i++) {
         const fresh = randomCode();
-        if (await ctx.exports.Room.getByName(fresh).create(fresh))
-          return Response.json({ code: fresh }, { status: 201 });
+        if (await ctx.exports.Room.getByName(fresh).create(fresh)) {
+          return Response.json({ code: fresh } satisfies CreatedRoom, { status: 201 });
+        }
       }
       return error(503, "No free room code, try again");
     }
