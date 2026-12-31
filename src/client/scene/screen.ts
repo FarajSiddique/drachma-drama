@@ -21,7 +21,7 @@ const MAX_WIDTH = 1920;
  */
 export class Screen {
   readonly renderer: T.WebGLRenderer;
-  private readonly parent: HTMLElement;
+  readonly parent: HTMLElement;
   private readonly control = new QualityControl();
   private readonly sizes: ResizeObserver;
   private view: View | null = null;

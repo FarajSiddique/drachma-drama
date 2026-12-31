@@ -86,11 +86,13 @@ test("a round starts once everyone here is ready, after a countdown", async () =
   const { clients } = await land("Ada", "Ben");
   const [ada, ben] = clients as [Client, Client];
   expect(last(ada, "ready")).toMatchObject({ ready: [] });
+  // everyone is already where they will start, so they can find their hero
+  const { fighters } = last(ada, "ready")!.state;
   ada.send({ type: "ready" });
   await until(() => expect(last(ben, "ready")?.ready).toEqual([0]));
   expect(last(ben, "countdown")).toBeUndefined();
   ben.send({ type: "ready" });
-  await until(() => expect(last(ada, "countdown")).toMatchObject({ state: { tick: 0 } }));
+  await until(() => expect(last(ada, "countdown")).toMatchObject({ state: { tick: 0, fighters } }));
   const from = Date.now();
   await until(() => expect(last(ada, "playing")).toBeDefined());
   expect(Date.now() - from).toBeGreaterThan(PACE.countdown * 0.8);
@@ -173,9 +175,12 @@ test("inputs that arrive late together are used at once, and a dash among them s
     ada.send({ type: "input", seq, x: 0, y: 1, dash: seq === 2, strike: false });
   }
   await until(() => expect(last(ada, "playing")!.used[0]).toBeGreaterThan(0));
-  const first = all(ada, "playing").find((r) => r.used[0]! > 0)!;
-  expect(first.used[0]).toBe(4);
-  expect(me(first.state, ada).doing.kind).toBe("dash");
+  const at = all(ada, "playing").findIndex((r) => r.used[0]! > 0);
+  const [before, first] = all(ada, "playing").slice(at - 1);
+  // until then it says how many ticks it had to play without her
+  expect(before!.silent[0]).toBeGreaterThan(3);
+  expect(first).toMatchObject({ used: [4, 0, 0, 0], silent: [0, 0, 0, 0] });
+  expect(me(first!.state, ada).doing.kind).toBe("dash");
 });
 
 test("when only bots are left the rest happens at once, and the match gets the ranking", async () => {

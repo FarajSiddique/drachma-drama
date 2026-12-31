@@ -20,10 +20,7 @@ export interface RoundHost {
   finish(places: readonly HoundPlace[]): void;
 }
 
-type Stage =
-  | { kind: "ready"; until: number }
-  | { kind: "countdown"; until: number; state: HoundState }
-  | { kind: "playing"; nextTick: number; state: HoundState };
+type Stage = { kind: "ready" | "countdown"; until: number } | { kind: "playing"; nextTick: number };
 
 interface Controls {
   /** Received and not used yet, oldest first. */
@@ -48,6 +45,7 @@ const freshControls = (): Controls => ({
  */
 export class Round {
   private stage: Stage = { kind: "ready", until: Date.now() + PACE.ready };
+  private readonly state: HoundState = rules.create(Math.random);
   private readonly ready = new Set<Seat>();
   private readonly controls = { 0: freshControls(), 1: freshControls(), 2: freshControls(), 3: freshControls() };
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -61,13 +59,14 @@ export class Round {
 
   /** What to show someone who has just joined. */
   view(events: HoundEvent[] = []): RoundView {
-    const { stage } = this;
+    const { stage, state } = this;
     if (stage.kind === "playing") {
-      return { kind: "playing", state: stage.state, events, used: SEATS.map((s) => this.controls[s].used) };
+      const [used, silent] = [SEATS.map((s) => this.controls[s].used), SEATS.map((s) => this.controls[s].silent)];
+      return { kind: "playing", state, events, used, silent };
     }
     const startsIn = Math.max(0, stage.until - Date.now());
-    if (stage.kind === "ready") return { kind: "ready", ready: [...this.ready], startsIn };
-    return { kind: "countdown", state: stage.state, startsIn };
+    if (stage.kind === "ready") return { kind: "ready", state, ready: [...this.ready], startsIn };
+    return { kind: "countdown", state, startsIn };
   }
 
   setReady(seat: Seat): void {
@@ -109,12 +108,12 @@ export class Round {
     if (stage.kind === "playing") return this.play(stage, now);
     if (stage.kind === "ready") {
       if (stage.until > now && !this.everyoneReady()) return stage.until;
-      this.stage = { kind: "countdown", until: now + PACE.countdown, state: rules.create(Math.random) };
+      this.stage = { kind: "countdown", until: now + PACE.countdown };
       this.host.show(this.view());
       return now + PACE.countdown;
     }
     if (stage.until > now) return stage.until;
-    this.stage = { kind: "playing", state: stage.state, nextTick: now };
+    this.stage = { kind: "playing", nextTick: now };
     return this.play(this.stage, now);
   }
 
@@ -124,14 +123,14 @@ export class Round {
   }
 
   private play(stage: Extract<Stage, { kind: "playing" }>, now: number): number | null {
-    const { state } = stage;
+    const { state } = this;
     const events: HoundEvent[] = [];
     if (now - stage.nextTick > LONGEST_STALL_MS) stage.nextTick = now;
-    for (; stage.nextTick <= now; stage.nextTick += TICK_MS) events.push(...this.step(state));
+    for (; stage.nextTick <= now; stage.nextTick += TICK_MS) events.push(...this.step());
 
     const watching = SEATS.some((s) => !isOut(state.fighters[s]) && this.host.hasPlayer(s));
     // Only bots are left, so nobody has to sit through the rest.
-    if (!watching) while (!rules.over(state)) this.step(state);
+    if (!watching) while (!rules.over(state)) this.step();
     this.host.show(this.view(events));
     if (!rules.over(state)) return stage.nextTick;
     const places = rules.results(state, Math.random);
@@ -140,7 +139,8 @@ export class Round {
     return null;
   }
 
-  private step(state: HoundState): HoundEvent[] {
+  private step(): HoundEvent[] {
+    const { state } = this;
     const input = (seat: Seat): Input => this.inputOf(seat) ?? rules.bot(state, seat, Math.random);
     return rules.step(state, { 0: input(0), 1: input(1), 2: input(2), 3: input(3) }, Math.random);
   }

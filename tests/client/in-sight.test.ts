@@ -29,6 +29,7 @@ vi.hoisted(() => {
   });
   vi.stubGlobal("document", { createElement: () => ({ getContext: () => paint }) });
   vi.stubGlobal("Path2D", vi.fn());
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
 });
 
 /** How much of the hero has to show. A temple's edge or a flame may cover the rest. */

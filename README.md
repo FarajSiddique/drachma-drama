@@ -6,7 +6,7 @@ A browser board game for four friends. Claim shrines, charge tolls, fight over m
 
 ![Watching a rival pick a boon on the 3D board](docs/match.webp)
 
-**So far:** four people can play a whole match from their own screens, with bots in empty seats. Heroes do not walk or fight yet, they only change places, and minigame places are drawn at random until the first minigame is built.
+**So far:** four people can play a whole match from their own screens, with bots in empty seats. The first minigame, Hound's Breath, is playable. On the board heroes do not walk or fight yet, they only change places.
 
 ## Run it
 
@@ -31,6 +31,8 @@ A git worktree gets a port of its own instead, so several branches can run at on
 
 To see the 3D board without playing, open `/dev/board` on the dev server. It has sample matches and both views, and is not part of the build.
 
+To practice the minigame against bots, open `/dev/hound`. Add `?lag=80&jitter=30` for a worse connection, or `?freeze=345` for one that stops for that many milliseconds every 5 seconds.
+
 To try the API by hand, open `bruno/` in Bruno. Or start the dev server and run `npx @usebruno/cli run rooms --env local` from that folder. In a worktree, add `--env-var base=<the address npm run dev prints>`.
 
 ## Where things live
@@ -45,6 +47,7 @@ To try the API by hand, open `bruno/` in Bruno. Or start the dev server and run 
 - `src/client/`: `net/` is the connection, `match/` plays events and words the cards, `ui/` is what you see.
   - `scene/`: the renderer, models, heroes and hound, with no idea of the board, so minigames can use them
   - `board/`: the 3D board. `view.tsx` is the component, `board.ts` is what animations move.
+  - `hound/`: the minigame's arena. `session.ts` hides the network, `arena.ts` draws, `controls.ts` reads the keys.
 - `blender/`: the scripts that sculpt every model. `sh blender/build.sh` rebuilds them (needs Blender 5.3).
 - `docs/decisions/`: why it is built this way.
 - `docs/linting.md`: how code is checked, and how to add a rule. `docs/retro-log.md` has the mistakes behind them.

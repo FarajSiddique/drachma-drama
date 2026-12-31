@@ -19,6 +19,8 @@ Everyone plays in the same arena from the same angle, each on their own screen. 
 - A swing at the edge of your reach can look like a hit and miss, because the server never rewinds.
 - After 1 second without updates, a note says the game is reconnecting. That is also when a bot takes over.
 
+**The code:** `src/client/hound/session.ts` turns what the room sends into something to draw. `own.ts` runs ahead of the room and `rivals.ts` stays behind it. `tests/client/hound-session.test.ts` plays them over a pretend network with uneven delays and that freeze.
+
 ## The same view for everyone
 
 - **The camera is fixed and always fits the whole platform.** The prototype's drifted toward the survivors, and narrow windows lost up to 7% of the floor. Now they zoom out, and wide ones only gain scenery.
@@ -38,3 +40,11 @@ Strong shake and the red flash are for when you are burned, are shoved or land a
 - Once you are out, you keep the same view, and your card shows your place.
 - After the last hit the arena holds for 1 second. Results then show for 6 seconds and close by themselves, because a button would let one slow player hold up the other three.
 - Each row shows place, hero, player, hearts left or time survived, and prize. A tie says it was settled by a coin flip.
+- When the last person goes out, the room plays the rest at once. The picture stops at that moment instead of showing the bots jump to where they ended up.
+
+## Without the arena
+
+In a browser that cannot draw 3D, or while the arena still loads, a bot plays for you and a note says so. The hearts, the Ready screen and the results still show.
+
+![The Ready screen over the arena](../hound-ready.webp)
+![Fire from the hound, and a shove](../hound-play.webp)

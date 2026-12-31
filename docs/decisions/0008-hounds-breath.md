@@ -51,7 +51,7 @@ It is in `src/shared/minigames/hound/`, and every number that changes how it fee
 - **`predict` moves one hero alone**, with the same code as the real round. A client uses it for its own hero, and leaves hits and new attacks to the server.
 - **`step` returns events**: who shoved whom, who burned, who fell and who went out. Every screen shows the same sparks for the right heroes.
 - **`results` gives each place** its hearts, how long it lasted and whether a coin flip decided it.
-- **Every snapshot carries, per seat, the number of the last input the room used**, so a client can replay the ones after it.
+- **Every snapshot carries, per seat, the number of the last input the room used**, so a client can replay the ones after it. It also carries how many ticks the room has played since then on a guess. Those inputs will count as one, and a client that did not know would push its own hero ahead and back again on every late message.
 - **A bot only reads the state**, so a seat can switch between a player and a bot on any tick.
 
 `npm run sim:hound` plays rounds between four bots. They are only a rough guide to how four people will play:
