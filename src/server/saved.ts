@@ -30,21 +30,22 @@ export interface Playing {
   step: number;
   /** When every screen has shown what happened so far. */
   opensAt: number;
-  closesAt: number;
   /** Every person has been gone long enough that nobody is watching. */
   paused: boolean;
 }
 
+export const closesAt = ({ opensAt }: Playing): number => opensAt + PACE.choice;
+
 /** Who answers the current choice if the player does not, and when. Null when there is nothing to wait for. */
 export function nextMove({ players }: Saved, playing: Playing): { at: number; by: "bot" | "clock" } | null {
-  const { match, opensAt, closesAt, paused } = playing;
+  const { match, opensAt, paused } = playing;
   if (paused || match.phase.kind === "over") return null;
   const seat = actor(match);
   if (seat === null) return { at: opensAt + PACE.minigameIntro, by: "bot" };
   const player = players[seat];
   if (!player) return { at: opensAt + botMs(match.phase), by: "bot" };
-  if (!player.away?.covered) return { at: closesAt, by: "clock" };
-  return { at: Math.min(closesAt, Math.max(opensAt, player.away.from) + botMs(match.phase)), by: "bot" };
+  if (!player.away?.covered) return { at: closesAt(playing), by: "clock" };
+  return { at: Math.min(closesAt(playing), Math.max(opensAt, player.away.from) + botMs(match.phase)), by: "bot" };
 }
 
 /** A room has one alarm, so it is set for whatever is due first. */
@@ -72,9 +73,4 @@ export function withCovers(room: Saved, now: number, isHere: (seat: Seat) => boo
 }
 
 /** Starts the current choice again with a full clock. */
-export const restartClock = (playing: Playing, opensAt: number): Playing => ({
-  ...playing,
-  opensAt,
-  closesAt: opensAt + PACE.choice,
-  paused: false,
-});
+export const restartClock = (playing: Playing, opensAt: number): Playing => ({ ...playing, opensAt, paused: false });

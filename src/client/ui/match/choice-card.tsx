@@ -12,7 +12,7 @@ interface Props {
   card: Card;
   match: MatchState;
   seat: Seat;
-  /** What a rival just picked, lit up before it happens. */
+  /** What was just picked by someone else, lit up before it happens. */
   picked: Action | null;
   closesAt: number | null;
   onPick: (action: Action) => void;
@@ -68,7 +68,7 @@ export function ChoiceCard({ card, match, seat, picked, closesAt, onPick }: Prop
             key={JSON.stringify(o.action)}
             type="button"
             class={lit(o) ? "option lit" : "option"}
-            disabled={!mine}
+            disabled={!mine || picked !== null}
             aria-pressed={o.space === undefined ? undefined : lit(o)}
             style={{ "--o": o.color }}
             onClick={() => click(o)}
@@ -80,7 +80,7 @@ export function ChoiceCard({ card, match, seat, picked, closesAt, onPick }: Prop
           </button>
         ))}
       </div>
-      {mine && card.owed !== undefined && (
+      {mine && picked === null && card.owed !== undefined && (
         <HandOver
           owed={card.owed}
           options={card.options.filter(lit)}

@@ -15,7 +15,7 @@ import { choiceLine, eventLine, type Line } from "./story.ts";
 export const shown = signal<MatchState | null>(null);
 /** What is happening right now, and how long it takes on this screen. */
 export const stage = signal<{ event: MatchEvent; ms: number } | null>(null);
-/** The option a rival just chose, lit up before it happens. */
+/** The option someone else just chose, lit up before it happens. That can be a bot choosing for this player. */
 export const pick = signal<Choice | null>(null);
 /** The choice being waited for. Null while something is still playing, or once this player has answered. */
 export const open = signal<{ step: number; closesAt: number } | null>(null);
@@ -35,6 +35,8 @@ let playing = false;
 let skipping = false;
 /** When the server thinks this screen will have caught up. */
 let opensAt = 0;
+/** When the newest choice runs out. Set on arrival, because a message can wait in the queue for seconds. */
+let closesAt = 0;
 let lineId = 0;
 let finishWait: (() => void) | null = null;
 
@@ -54,6 +56,7 @@ export function playNext(message: Played, me: Seat | null): void {
   queue.push(message);
   open.value = null;
   opensAt = performance.now() + message.clock.opensIn;
+  closesAt = performance.now() + message.clock.closesIn;
   if (!playing) void drain(me);
 }
 
@@ -61,7 +64,6 @@ async function drain(me: Seat | null): Promise<void> {
   const mine = run;
   playing = true;
   for (let next = queue.shift(); next; next = queue.shift()) {
-    const closesAt = performance.now() + next.clock.closesIn;
     if (!(await perform(next, me, () => mine === run))) return;
     shown.value = next.match;
     if (queue.length === 0) open.value = { step: next.step, closesAt };
@@ -72,8 +74,8 @@ async function drain(me: Seat | null): Promise<void> {
 /** False if this run was thrown away part way. */
 async function perform({ choice, events }: Played, me: Seat | null, current: () => boolean): Promise<boolean> {
   if (choice && shown.value) say(choiceLine(choice, shown.value));
-  // Whoever chose has already seen their own card close.
-  if (choice && choice.seat !== me) {
+  // Whoever clicked has already seen their own card close.
+  if (choice && (choice.seat !== me || choice.by !== "player")) {
     pick.value = choice;
     await wait(pickMs(choice.action) / speed(playedMs(choice.action, events)));
     if (!current()) return false;

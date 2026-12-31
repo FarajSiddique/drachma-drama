@@ -56,6 +56,20 @@ test("whoever chose does not watch their own pick light up", () => {
   expect(pick.value).toBeNull();
 });
 
+test("a player who ran out of time sees what the bot picked for them", () => {
+  jumpTo({ match: rolled.match, step: 1, clock: { opensIn: 0, closesIn: PACE.choice } });
+  playNext({ ...claim(), choice: { seat: 0, action: { kind: "claim" }, by: "clock" } }, 0);
+  expect(pick.value?.action).toEqual({ kind: "claim" });
+});
+
+test("time spent waiting to be shown is not added to the clock", async () => {
+  const closesAt = performance.now() + rollMs + claimMs + PACE.choice;
+  playNext(roll(), 1);
+  playNext(claim(rollMs + claimMs), 1);
+  await vi.advanceTimersByTimeAsync(rollMs + claimMs);
+  expect(open.value).toEqual({ step: 2, closesAt });
+});
+
 test("a screen that is a little behind plays at double speed", async () => {
   playNext(roll(rollMs - 1000), 1);
   await vi.advanceTimersByTimeAsync(rollMs / 2 + 10);

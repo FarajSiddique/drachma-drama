@@ -16,6 +16,7 @@ import {
   type ServerMessage,
 } from "../shared/protocol.ts";
 import {
+  closesAt,
   IDLE_MS,
   nextAlarm,
   nextMove,
@@ -173,7 +174,7 @@ export class Room extends DurableObject {
   private start(room: Saved): void {
     const now = Date.now();
     const match = createMatch(room.board, Math.random);
-    const playing = restartClock({ match, step: 0, opensAt: now, closesAt: now, paused: false }, now + PACE.start);
+    const playing = { match, step: 0, opensAt: now + PACE.start, paused: false };
     const players = room.players.map((p) => p && { ...p, away: null });
     this.refresh({ ...room, players, playing }, now);
     this.broadcastRoom();
@@ -252,8 +253,13 @@ export class Room extends DurableObject {
   }
 }
 
-function moment({ match, step, opensAt, closesAt }: Playing, now: number): Moment {
-  return { match, step, clock: { opensIn: Math.max(0, opensAt - now), closesIn: Math.max(0, closesAt - now) } };
+function moment(playing: Playing, now: number): Moment {
+  const { match, step, opensAt } = playing;
+  return {
+    match,
+    step,
+    clock: { opensIn: Math.max(0, opensAt - now), closesIn: Math.max(0, closesAt(playing) - now) },
+  };
 }
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only this file writes attachments

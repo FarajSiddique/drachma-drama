@@ -33,7 +33,7 @@ People go by their own names, with their hero's portrait and color. A bot in an 
 - **Dropped:** a bot covers after 10 seconds, until they return.
 - **Left:** a bot covers at once. The same browser can still come back.
 - **Everyone gone:** the match pauses, and resumes with a full 45 seconds. The room is deleted after 6 hours.
-- The host can end the match, which sends everyone to the lobby with no winner. After the results the same button starts a rematch. A match never ends early by itself, because shades still matter.
+- The host can end the match, which sends everyone to the lobby with no winner. After the results the same button starts a rematch. A match does not end just because every person is a shade, since shades still matter. It does end when one player is left (decision 3).
 
 ## Surviving a restart
 
