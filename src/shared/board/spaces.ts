@@ -9,6 +9,7 @@ export type Space =
   | { kind: "shrine"; side: number; price: number; owner: Seat | null; level: 1 | 2 };
 export type Shrine = Extract<Space, { kind: "shrine" }>;
 
+const SIDES = [0, 1, 2, 3] as const;
 const PRICES = [
   [60, 70, 85],
   [100, 110, 125],
@@ -20,9 +21,9 @@ const CORNERS = ["gate", "minigame", "thief", "minigame"] as const;
 const LAST = ["boon", "minigame", "boon", "minigame"] as const;
 
 export function createSpaces(): Space[] {
-  return [0, 1, 2, 3].flatMap((side): Space[] => {
-    const shrine = (n: number): Space => ({ kind: "shrine", side, price: PRICES[side]![n]!, owner: null, level: 1 });
-    return [{ kind: CORNERS[side]! }, shrine(0), shrine(1), { kind: "fate" }, shrine(2), { kind: LAST[side]! }];
+  return SIDES.flatMap((side): Space[] => {
+    const shrine = (n: 0 | 1 | 2): Space => ({ kind: "shrine", side, price: PRICES[side][n], owner: null, level: 1 });
+    return [{ kind: CORNERS[side] }, shrine(0), shrine(1), { kind: "fate" }, shrine(2), { kind: LAST[side] }];
   });
 }
 

@@ -1,0 +1,18 @@
+id: shared-is-repeatable
+language: TypeScript
+severity: error
+message: The rules in shared/ must give the same result every time, so they cannot read a clock, roll their own dice or wait.
+note: |
+  Take `random: () => number` or the current time as a parameter. The server passes the real one and tests pass a fixed one.
+  See docs/decisions/0002-shared-rules.md.
+files:
+  - src/shared/**
+rule:
+  any:
+    - pattern: Math.random
+    - pattern: Date.now
+    - pattern: new Date()
+    - pattern: performance.now
+    - pattern: crypto.$METHOD
+    - pattern: setTimeout($$$)
+    - pattern: setInterval($$$)

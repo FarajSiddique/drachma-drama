@@ -3,3 +3,4 @@ dist/
 evidence/
 test-results/
 package-lock.json
+lint/canary/src/

@@ -1,0 +1,24 @@
+id: whole-millisecond-timers
+language: TypeScript
+severity: error
+message: A server timer must wait a whole number of milliseconds, and at least 1.
+note: |
+  Write `setTimeout(run, Math.max(1, Math.ceil(ms)))`, or a plain number of 1 or more.
+  On Cloudflare, Date.now() inside a timer is the time the timer was due, so a wait under 1 ms never moves the clock.
+  The first timing test looped that way and sent 5,600 updates a second instead of 30. It does not happen locally.
+  See docs/decisions/0001-durable-objects.md.
+files:
+  - src/server/**
+rule:
+  any:
+    - pattern: setTimeout($$$ARGS)
+    - pattern: setInterval($$$ARGS)
+  not:
+    any:
+      - pattern: $TIMER($RUN, Math.max(1, Math.ceil($MS)))
+      - has:
+          field: arguments
+          has:
+            nthChild: 2
+            kind: number
+            regex: ^[1-9][0-9_]*$

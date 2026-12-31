@@ -1,0 +1,13 @@
+id: whole-millisecond-timers
+valid:
+  - "setTimeout(this.tick, Math.max(1, Math.ceil(this.nextTick - now)));"
+  - "setTimeout(() => { finish(); }, 500);"
+  - "setTimeout(run, 30_000);"
+invalid:
+  - "setTimeout(this.tick, this.nextTick - now);"
+  - "setTimeout(this.tick, Math.ceil(this.nextTick - now));"
+  - "setInterval(tick, 1000 / 30);"
+  - "setInterval(tick, TICK_MS);"
+  - "setTimeout(run, 0);"
+  - "setTimeout(run, 0.5);"
+  - "setTimeout(run);"

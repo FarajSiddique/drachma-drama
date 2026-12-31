@@ -37,8 +37,9 @@ test("four friends join a room, and one drops out and returns", async ({ browser
   await dev.getByRole("button", { name: "Join", exact: true }).click();
 
   for (const page of pages) {
-    for (const name of ["Ada", "Ben", "Cleo", "Dev"])
+    for (const name of ["Ada", "Ben", "Cleo", "Dev"]) {
       await expect(page.getByText(name, { exact: false }).first()).toBeVisible();
+    }
   }
 
   await expect(ben.getByRole("radio", { name: sea })).toBeDisabled();

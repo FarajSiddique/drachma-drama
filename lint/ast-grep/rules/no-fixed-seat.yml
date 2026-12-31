@@ -1,0 +1,30 @@
+id: no-fixed-seat
+language: TypeScript
+severity: error
+message: No seat is special. The player on this screen can be in any of the four.
+note: |
+  On the client, compare with `mySeat.value`. In shared code, take the seat as a parameter.
+  The prototypes assumed player 0 was the local player, so watch for this when porting from them.
+files:
+  - src/**/*.ts
+rule:
+  any:
+    - kind: binary_expression
+      all:
+        - has:
+            field: operator
+            regex: ^[!=]==?$
+        - has:
+            field: left
+            regex: ([sS]eat|\.k)(\.value)?$
+        - has:
+            field: right
+            kind: number
+    - kind: subscript_expression
+      all:
+        - has:
+            field: object
+            regex: ([pP]layers|[hH]eroes|HEROES|[fF]ighters)$
+        - has:
+            field: index
+            kind: number

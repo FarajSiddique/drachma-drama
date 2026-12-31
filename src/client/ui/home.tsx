@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
-import { MAX_NAME, ROOM_CODE_LENGTH, isRoomCode } from "../../shared/protocol.ts";
+import { parse } from "valibot";
+import { CreatedRoom, MAX_NAME, ROOM_CODE_LENGTH, isRoomCode } from "../../shared/protocol.ts";
 import { write } from "../storage.ts";
 
 interface Props {
@@ -25,7 +26,7 @@ export function Home({ invite, name: saved, onEnter }: Props) {
     try {
       const response = await fetch("/api/rooms", { method: "POST" });
       if (!response.ok) throw new Error(`status ${response.status}`);
-      enter(((await response.json()) as { code: string }).code);
+      enter(parse(CreatedRoom, await response.json()).code);
     } catch {
       setError("Could not create a room. Check your connection and try again.");
       setBusy(false);
@@ -54,7 +55,7 @@ export function Home({ invite, name: saved, onEnter }: Props) {
               onInput={(e) => setName(e.currentTarget.value)}
             />
           </label>
-          <button class="primary" disabled={!named || busy}>
+          <button type="submit" class="primary" disabled={!named || busy}>
             {invite ? `Join room ${invite}` : "Create a room"}
           </button>
         </form>
@@ -77,7 +78,9 @@ export function Home({ invite, name: saved, onEnter }: Props) {
                 onInput={(e) => setCode(e.currentTarget.value.toUpperCase())}
               />
             </label>
-            <button disabled={!named || code.length !== ROOM_CODE_LENGTH}>Join</button>
+            <button type="submit" disabled={!named || code.length !== ROOM_CODE_LENGTH}>
+              Join
+            </button>
           </form>
         )}
         <p class="error" role="alert">

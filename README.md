@@ -17,7 +17,8 @@ npm run dev      # http://localhost:5190
 
 | Command          | What it does                                                                   |
 | ---------------- | ------------------------------------------------------------------------------ |
-| `npm run check`  | Formatting, lint and types                                                     |
+| `npm run check`  | Formatting, lint and types. Also runs before every commit                      |
+| `npm run fix`    | Repair formatting and simple lint errors                                       |
 | `npm test`       | Rules tests, and room tests inside the Workers runtime                         |
 | `npm run e2e`    | Four real browsers in one room (first time: `npx playwright install chromium`) |
 | `npm run deploy` | Build and deploy to Cloudflare (first time: `npx cf auth login`)               |
@@ -35,6 +36,7 @@ To try the API by hand, open `bruno/` in Bruno. Or start the dev server and run 
 - `src/server/`: `worker.ts` routes requests, `room.ts` is one game room.
 - `src/client/`: `net/` is the connection, `ui/` is menus.
 - `docs/decisions/`: why it is built this way.
+- `docs/linting.md`: how code is checked, and how to add a rule. `docs/retro-log.md` has the mistakes behind them.
 
 ## License
 

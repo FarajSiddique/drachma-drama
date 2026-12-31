@@ -5,4 +5,6 @@ import "./style.css";
 import { render } from "preact";
 import { App } from "./ui/app.tsx";
 
-render(<App />, document.getElementById("app")!);
+const root = document.getElementById("app");
+if (!root) throw new Error("index.html has no #app");
+render(<App />, root);

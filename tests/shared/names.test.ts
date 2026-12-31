@@ -15,7 +15,7 @@ test("display names are only written in names.ts", () => {
   ];
   const found = Object.entries(files)
     .filter(([path]) => !path.endsWith("/names.ts"))
-    .flatMap(([path, text]) => names.filter((n) => text.includes(n)).map((n) => `${path}: ${n}`));
+    .flatMap(([path, text]) => names.flatMap((n) => (text.includes(n) ? [`${path}: ${n}`] : [])));
   expect(Object.keys(files).length).toBeGreaterThan(10);
   expect(found).toEqual([]);
 });

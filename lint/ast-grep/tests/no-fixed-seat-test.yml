@@ -1,0 +1,11 @@
+id: no-fixed-seat
+valid:
+  - "const mine = seat === mySeat.value;"
+  - "const player = players[seat];"
+  - "const first = spaces[0];"
+invalid:
+  - "if (seat === 0) shake();"
+  - "if (fighter.k !== 0) return;"
+  - "const mine = mySeat.value === 0;"
+  - "const me = this.fighters[0];"
+  - "const me = match.players[0];"
