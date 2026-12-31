@@ -17,6 +17,8 @@ Mistakes made while building this, and what stops each one now. The `retro` skil
 
 Not worth a rule until it happens again.
 
-| Mistake                                                    | Seen in            |
-| ---------------------------------------------------------- | ------------------ |
-| A second list was written by hand to match an existing one | Setting up linting |
+| Mistake                                                                                                 | Seen in             |
+| ------------------------------------------------------------------------------------------------------- | ------------------- |
+| A second list was written by hand to match an existing one                                              | Setting up linting  |
+| Inputs that arrived late queued up, so that player stayed a tick behind. Only real Cloudflare showed it | Step 5, room rounds |
+| The room read the clock twice for one message, so a returning player got slightly under 45 seconds      | Step 5, room rounds |
