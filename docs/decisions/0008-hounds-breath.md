@@ -25,7 +25,7 @@ Whoever lasted longest. If time runs out, more hearts wins. Anything still level
 - **A bot takes over after 1 second** without a message from a browser, not the usual 10, because 10 seconds is a third of a round. This also covers a hidden tab, so a client sends its input on every tick, even when nothing is pressed. The player gets the hero back, with the hearts it has left, as soon as the browser is heard from.
 - **Until then** the hero keeps going the way it was going, without repeating a dash or a strike.
 - **When only bots are left**, the server works out the rest at once and shows the results.
-- **If the room restarts**, the round starts again from the Ready screen. If every player drops, bots finish it, and then the match pauses.
+- **If the room restarts**, the round starts again from the Ready screen. If every player drops, bots finish it, and then the match pauses. If both happen, the round waits for the first player back.
 
 ## Bots
 
@@ -38,7 +38,7 @@ They think at random moments, about eight times a second. When they took turns i
 `src/server/round.ts` runs one round, from the Ready screen to the last place, and sends about 30 snapshots a second.
 
 - **It lives in memory only.** A storage write holds back every message until it lands. The room writes once when a round starts, with a time to start it again. If a restart loses the round, the first message, the first player back or that time starts a new one.
-- **One input is used per tick.** When some arrive late, the hero has already walked those ticks, so they count as one, and no dash or strike in them is lost. Letting them wait in line cost up to a tick of extra lag on Cloudflare.
+- **One input is used per tick.** When some arrive late, the hero has already walked those ticks, so they count as one, and no dash or strike in them is lost. Letting them wait in line cost up to a tick of extra lag on Cloudflare. When two arrive in the same tick with no gap before them, the second waits for the next tick, so uneven delivery does not make the hero stutter on its own player's screen.
 - **Every snapshot is the whole state** plus what happened since the last one. Rounded to three decimals it is about 1.2 KB.
 - **A client should stop sending while its tab is hidden.** Browsers slow a hidden tab down to about one message a second, which is just enough to keep the bot from taking over.
 

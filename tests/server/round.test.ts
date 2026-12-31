@@ -68,6 +68,14 @@ async function savedPlaying(code: string): Promise<Playing> {
   if (!saved?.playing) throw new Error("No match is saved");
   return saved.playing;
 }
+/** Waits until the room has written down that Ada is gone. */
+async function dropSaved(code: string): Promise<void> {
+  const room = exports.Room.getByName(code);
+  await until(async () => {
+    const saved = await runInDurableObject(room, (_, state) => state.storage.kv.get<Saved>("room"));
+    expect(saved!.players[0]!.away).not.toBeNull();
+  });
+}
 async function begin(clients: Client[]): Promise<void> {
   for (const c of clients) c.send({ type: "ready" });
   await until(() => expect(clients.every((c) => last(c, "playing"))).toBe(true));
@@ -233,16 +241,28 @@ test("a round lost while everyone was away is played after all", async () => {
   await until(async () => expect((await savedPlaying(code)).match.played).toEqual(["hound"]));
 });
 
+test("a round lost after everyone dropped waits for someone to come back, then starts again", async () => {
+  const { code, clients } = await land("Ada");
+  const [ada] = clients as [Client];
+  await begin(clients);
+  ada.close();
+  await dropSaved(code);
+  await crash(code);
+  await nextAlarm(code);
+  expect(await savedPlaying(code)).toMatchObject({ step: 0, paused: true });
+
+  const back = await Client.join(code, "Ada", ada.token);
+  await nextAlarm(code);
+  await until(() => expect(last(back, "ready")).toMatchObject({ ready: [] }));
+  await begin([back]);
+});
+
 test("if everyone drops, bots finish the round and the match pauses", async () => {
   const { code, clients } = await land("Ada");
   const [ada] = clients as [Client];
   await begin(clients);
   ada.close();
-  const room = exports.Room.getByName(code);
-  await until(async () => {
-    const saved = await runInDurableObject(room, (_, state) => state.storage.kv.get<Saved>("room"));
-    expect(saved!.players[0]!.away).not.toBeNull();
-  });
+  await dropSaved(code);
   await nextAlarm(code);
   await until(async () => expect((await savedPlaying(code)).match.played).toEqual(["hound"]));
   expect(await savedPlaying(code)).toMatchObject({ step: 1, paused: true });
