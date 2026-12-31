@@ -7,6 +7,7 @@
 | `oxlint.config.ts`       | General mistakes, type-aware checks, size limits, and which folder may import what | `lint/canary/`                    |
 | `lint/ast-grep/rules/`   | Mistakes specific to this game                                                     | `lint/ast-grep/tests/` and canary |
 | `tests/shared/*.test.ts` | Facts about the whole repo, such as names only being in `names.ts`                 |                                   |
+| `.githooks/pre-push`     | Room tests still pass on a slow computer                                           |                                   |
 | `CODING_STANDARDS.md`    | Judgment calls. Nothing fails, a reviewer has to notice.                           |                                   |
 
 `oxlint.config.ts` starts from [Cloudflare's preset](https://github.com/cloudflare/oxlint-config).

@@ -3,7 +3,7 @@ import { exports } from "cloudflare:workers";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { MatchState } from "../../src/shared/board/match.ts";
 import { eventMs, PACE } from "../../src/shared/board/pace.ts";
-import type { HoundState } from "../../src/shared/minigames/hound/state.ts";
+import { isOut, type HoundState } from "../../src/shared/minigames/hound/state.ts";
 import { TICK_RATE } from "../../src/shared/minigames/minigame.ts";
 import type { Playing, Saved } from "../../src/server/saved.ts";
 import type { RoundView } from "../../src/shared/protocol.ts";
@@ -91,9 +91,10 @@ test("a round starts once everyone here is ready, after a countdown", async () =
   ada.send({ type: "ready" });
   await until(() => expect(last(ben, "ready")?.ready).toEqual([0]));
   expect(last(ben, "countdown")).toBeUndefined();
+  // from before it can begin, so that a delay never makes it look shorter
+  const from = Date.now();
   ben.send({ type: "ready" });
   await until(() => expect(last(ada, "countdown")).toMatchObject({ state: { tick: 0, fighters } }));
-  const from = Date.now();
   await until(() => expect(last(ada, "playing")).toBeDefined());
   expect(Date.now() - from).toBeGreaterThan(PACE.countdown * 0.8);
 });
@@ -189,19 +190,16 @@ test("when only bots are left the rest happens at once, and the match gets the r
   const { clients } = await land("Ada", "Ben");
   const [ada, ben] = clients as [Client, Client];
   await begin(clients);
-  const { tick } = last(ada, "playing")!.state;
   ben.send({ type: "leave" });
-  const from = Date.now();
   // Ada stands still until out, however long that takes, and then nobody waits for the bots.
   const stop = hold(ada, 0);
   await until(() => expect(last(ada, "over")).toBeDefined(), 9);
   stop();
   const { places } = last(ada, "over")!;
-  const played = (Date.now() - from) / 1000;
   const longest = Math.max(...places.map((p) => p.seconds));
   const mine = places.find((p) => p.seat === 0)!;
   expect(new Set(places.map((p) => p.seat))).toEqual(new Set([0, 1, 2, 3]));
-  expect(played + tick / TICK_RATE).toBeLessThan(mine.seconds + 3);
+  expect(all(ada, "playing").filter((r) => isOut(me(r.state, ada)))).toHaveLength(1);
   expect(longest).toBeGreaterThanOrEqual(mine.seconds);
   // the last thing she sees is her own end. One update can hold up to 8 ticks after a stall.
   expect(last(ada, "playing")!.state.tick).toBeLessThan(mine.seconds * TICK_RATE + 9);

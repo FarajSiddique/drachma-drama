@@ -29,6 +29,8 @@ A git worktree gets a port of its own instead, so several branches can run at on
 | `npm run e2e`       | Four real browsers in one room (first time: `npx playwright install chromium`) |
 | `npm run deploy`    | Build and deploy to Cloudflare (first time: `npx cf auth login`)               |
 
+`npm run test:slow` runs the room tests as if this computer were slow. A push that changes them does so first.
+
 To see the 3D board without playing, open `/dev/board` on the dev server. It has sample matches and both views, and is not part of the build.
 
 To practice the minigame against bots, open `/dev/hound`. Add `?lag=80&jitter=30` for a worse connection, or `?freeze=345` for one that stops for that many milliseconds every 5 seconds.
