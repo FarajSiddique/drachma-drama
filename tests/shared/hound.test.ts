@@ -211,6 +211,13 @@ test("time runs out after 55 seconds, and hearts decide", () => {
   expect(ranking(state)).toEqual([1, 3, 0, 2]);
 });
 
+test("a fall that time cuts short still costs its heart", () => {
+  const state = quiet({ 0: { doing: { kind: "fall", until: Infinity } }, 1: { hearts: 2 }, 2: { hearts: 1 } });
+  state.tick = ticks(55);
+  expect(rules.results(state, middle).map((p) => p.hearts)).toEqual([3, 2, 2, 1]);
+  expect(ranking(state)[0]).toBe(3);
+});
+
 test("a tie is a coin flip, and shoves do not count", () => {
   const state = quiet({ 0: { x: 0, z: 2 }, 1: { x: 1.5, z: 2 }, 2: out(500), 3: out(500) });
   tap(state, { 0: { ...RIGHT, strike: true } }, 1);

@@ -18,10 +18,14 @@ function lasted({ fighters }: HoundState, seat: Seat): number {
   return doing.kind === "out" ? doing.at : LAST_TICK + 1;
 }
 
+/** A fall costs its heart on coming back, so one that time cut short still has to count. */
+const heartsLeft = ({ fighters }: HoundState, seat: Seat): number =>
+  fighters[seat].hearts - (fighters[seat].doing.kind === "fall" ? 1 : 0);
+
 /** Above 0 if `a` did better than `b`, and 0 if they are level. */
 function ahead(state: HoundState, a: Seat, b: Seat): number {
   const longer = lasted(state, a) - lasted(state, b);
-  return longer === 0 ? state.fighters[a].hearts - state.fighters[b].hearts : longer;
+  return longer === 0 ? heartsLeft(state, a) - heartsLeft(state, b) : longer;
 }
 
 function place(random: Random): HoundState["fighters"] {
@@ -72,7 +76,7 @@ export const houndRules: MinigameRules<HoundState, HoundEvent, HoundPlace> = {
     return order.map((seat) => ({
       seat,
       tied: SEATS.some((s) => s !== seat && ahead(state, s, seat) === 0),
-      hearts: state.fighters[seat].hearts,
+      hearts: heartsLeft(state, seat),
       seconds: Math.min(lasted(state, seat), state.tick) / TICK_RATE,
     }));
   },
