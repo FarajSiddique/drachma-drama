@@ -1,4 +1,7 @@
 import * as v from "valibot";
+import { Action } from "./board/actions.ts";
+import type { MatchEvent } from "./board/events.ts";
+import type { MatchState } from "./board/match.ts";
 import { BOARD_IDS, type BoardId } from "./boards/boards.ts";
 import { SEATS, type Seat } from "./heroes.ts";
 
@@ -15,12 +18,45 @@ export const ClientMessage = v.variant("type", [
   v.object({ type: v.literal("join"), name: Name, token: v.optional(v.pipe(v.string(), v.maxLength(64))) }),
   v.object({ type: v.literal("pickHero"), seat: v.picklist(SEATS) }),
   v.object({ type: v.literal("pickBoard"), board: v.picklist(BOARD_IDS) }),
+  /** Host only. */
+  v.object({ type: v.literal("start") }),
+  /** `step` is the choice being answered. A double click or a late click names an old one and does nothing. */
+  v.object({ type: v.literal("act"), step: v.number(), action: Action }),
+  /** Hands the seat to a bot at once. The token still gets it back. */
+  v.object({ type: v.literal("leave") }),
+  /** Host only. After the results this is a rematch, before them it ends the match with no winner. */
+  v.object({ type: v.literal("toLobby") }),
 ]);
 export type ClientMessage = v.InferOutput<typeof ClientMessage>;
 
 export type ServerMessage =
   /** Sent once to a player who joins. The token reclaims the seat after a disconnect. */
-  { type: "seated"; seat: Seat; token: string } | { type: "room"; room: RoomView };
+  | { type: "seated"; seat: Seat; token: string }
+  | { type: "room"; room: RoomView }
+  /** Where the match is now. Sent at the start and to anyone who joins, who sees it with no replay. */
+  | ({ type: "match" } & Moment)
+  /** Something happened. Screens play `choice` and `events`, and end up at the same `match`. */
+  | ({ type: "played"; choice: Choice | null; events: MatchEvent[] } & Moment);
+
+export interface Moment {
+  match: MatchState;
+  /** Goes up with every choice. */
+  step: number;
+  /** Milliseconds from now, because no two computers agree on the time. */
+  clock: Clock;
+}
+export interface Clock {
+  /** When everything so far has been shown, and the next choice opens. */
+  opensIn: number;
+  /** When a bot answers for a player who has not. */
+  closesIn: number;
+}
+/** `clock` means the player ran out of time and a bot chose. */
+export interface Choice {
+  seat: Seat;
+  action: Action;
+  by: "player" | "bot" | "clock";
+}
 
 /** What `POST /api/rooms` returns. */
 export const CreatedRoom = v.object({ code: v.string() });
@@ -30,12 +66,20 @@ export interface RoomView {
   code: string;
   board: BoardId;
   host: Seat | null;
-  /** By seat. An empty seat will be played by a bot. */
-  players: readonly ({ name: string; connected: boolean } | null)[];
+  /** By seat. An empty seat is played by a bot. */
+  players: readonly (PlayerView | null)[];
+  playing: boolean;
+}
+
+export interface PlayerView {
+  name: string;
+  connected: boolean;
+  /** A bot is choosing for them until they return. */
+  covered: boolean;
 }
 
 /** WebSocket close codes. The client reconnects after any other code. */
-export const CLOSE = { full: 4001, replaced: 4002, invalid: 4003, missing: 4004 } as const;
+export const CLOSE = { full: 4001, replaced: 4002, invalid: 4003, missing: 4004, started: 4005 } as const;
 
 export function parseClientMessage(raw: unknown): ClientMessage | null {
   if (typeof raw !== "string" || raw.length > 4096) return null;

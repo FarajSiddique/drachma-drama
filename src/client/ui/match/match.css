@@ -1,0 +1,731 @@
+/* Everything is sized in em, so the whole screen scales with the window. */
+.match {
+  --panel: #0f0716;
+  position: relative;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  font-size: clamp(10px, min(1.16vw, 2.05vh), 24px);
+  line-height: 1.35;
+  /* The middle of the gap between the players and the cards. */
+  --mid: calc(50% - 3.5em);
+}
+.match::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(12 5 18 / 0.5);
+}
+.match h2,
+.match h3,
+.match .big {
+  font-family: "Caesar Dressing", "Spectral", serif;
+  font-weight: 400;
+}
+.match .icon,
+.match .die,
+.match .face {
+  display: block;
+}
+.match .face {
+  object-fit: cover;
+  object-position: 50% 9%;
+}
+.match dl {
+  display: flex;
+  gap: 1.5em;
+  margin-top: 0.9em;
+}
+.match dt {
+  color: var(--dim);
+  font-size: 0.95em;
+}
+.match dd {
+  margin: 0;
+  font-size: 1.5em;
+  line-height: 1.15;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Lacquer: a gold edge, a dark face and cut corners. */
+.plate,
+.match .card,
+.match .big,
+.match .option {
+  --cut: 0.6em;
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: var(--edge, #6b4a30);
+  clip-path: polygon(
+    var(--cut) 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut)),
+    0 var(--cut)
+  );
+}
+.plate::before,
+.match .card::before,
+.match .big::before,
+.match .option::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0.14em;
+  background: var(--fill, var(--panel));
+  clip-path: inherit;
+}
+
+/* Players */
+.players {
+  position: absolute;
+  z-index: 3;
+  left: 1.4em;
+  top: 1.6em;
+  display: grid;
+  gap: 0.6em;
+  width: 14.5em;
+  padding: 0;
+  list-style: none;
+}
+.player-card {
+  display: grid;
+  grid-template: auto auto minmax(0.7em, auto) / 4em 1fr;
+  column-gap: 0.75em;
+  align-items: center;
+  padding: 0.4em 0.7em 0.4em 0.4em;
+  overflow: visible;
+}
+.player-card:hover {
+  clip-path: none;
+}
+.player-card > .face {
+  grid-row: 1 / 4;
+  width: 4em;
+  height: 4em;
+}
+.player-card b {
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.player-card small {
+  margin-left: 0.45em;
+  font-size: 0.8em;
+  font-weight: 400;
+  color: #ffcf7a;
+}
+.player-card .money {
+  font-size: 1.35em;
+  line-height: 1.1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.player-card.turn {
+  --edge: var(--c);
+  --fill: color-mix(in oklab, var(--c) 22%, var(--panel));
+  translate: 0.8em 0;
+}
+.player-card.turn b {
+  color: var(--bone);
+}
+.player-card.shade > :not(.holdings) {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.pips {
+  display: flex;
+  gap: 0.28em;
+}
+.pips i {
+  width: 0.55em;
+  height: 0.55em;
+  background: var(--g);
+  rotate: 45deg;
+}
+.pips .temple {
+  outline: 0.12em solid var(--gold);
+  outline-offset: 0.06em;
+}
+.held {
+  position: absolute;
+  right: 0.6em;
+  bottom: 0.45em;
+  display: flex;
+  gap: 0.25em;
+}
+.held .icon {
+  width: 0.95em;
+  height: 0.95em;
+}
+.clock {
+  position: absolute;
+  right: 0.5em;
+  top: 0.45em;
+  display: grid;
+  place-items: center;
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 50%;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: radial-gradient(var(--panel) 57%, transparent 59%), conic-gradient(var(--c) var(--left), #4a3040 0);
+}
+.clock.low {
+  color: #ff8a78;
+  background: radial-gradient(#3a0a12 57%, transparent 59%), conic-gradient(#ff4a3c var(--left), #4a3040 0);
+  animation: pulse 1s infinite;
+}
+@keyframes pulse {
+  50% {
+    scale: 1.14;
+  }
+}
+
+/* What the mouse is over */
+.tip {
+  z-index: 5;
+  width: 15em;
+  padding: 0.9em 1.2em;
+  --edge: var(--gold);
+  pointer-events: none;
+}
+.board > .tip {
+  position: fixed;
+}
+.tip h3 {
+  font-size: 1.45em;
+  line-height: 1.1;
+  color: var(--c);
+}
+.match .tip dl {
+  display: grid;
+  gap: 0.1em;
+  margin-top: 0.3em;
+}
+.tip dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+}
+.match .tip dd {
+  font-size: 1.05em;
+}
+.holdings {
+  position: absolute;
+  left: calc(100% + 0.6em);
+  top: 0;
+  width: 19em;
+  visibility: hidden;
+}
+.player-card:hover .holdings {
+  visibility: visible;
+}
+.holdings .total {
+  margin-top: 0.3em;
+  padding-top: 0.3em;
+  border-top: 1px solid #4a3040;
+}
+.holdings p {
+  margin-top: 0.5em;
+  color: var(--dim);
+}
+
+/* Turn and round, menu, feed */
+.top {
+  position: absolute;
+  z-index: 2;
+  left: var(--mid);
+  top: 0.8em;
+  translate: -50% 0;
+  text-align: center;
+  text-shadow: 0 0 0.4em #000;
+}
+.top p {
+  font-weight: 600;
+  color: var(--gold);
+}
+.top h2 {
+  font-size: 2.3em;
+  line-height: 1.1;
+}
+.menu {
+  position: absolute;
+  z-index: 2;
+  right: 1.4em;
+  top: 1.1em;
+  display: flex;
+  gap: 0.6em;
+}
+.menu > button {
+  min-height: 0;
+  padding: 0.35em 0.9em;
+  border: 0.12em solid #7a5230;
+  border-radius: 0;
+}
+.feed {
+  position: absolute;
+  z-index: 2;
+  left: 1.5em;
+  bottom: 1.4em;
+  width: 16.6em;
+  padding: 0.6em 0.9em;
+  list-style: none;
+  background: rgb(15 7 22 / 0.85);
+}
+.feed:empty {
+  display: none;
+}
+.feed li {
+  padding: 0.12em 0;
+}
+.feed li:not(:last-child) {
+  color: var(--dim);
+}
+.feed b {
+  font-weight: 600;
+}
+
+/* Cards */
+.match .card {
+  --cut: 1.2em;
+  padding: 1.6em 1.7em 1.7em;
+  background: linear-gradient(var(--gold), #9a5a20);
+}
+.match .card h2 {
+  font-size: 2.3em;
+  line-height: 1.02;
+  color: var(--c, var(--gold));
+  text-wrap: balance;
+}
+.match .card > p {
+  margin-top: 0.55em;
+  font-size: 1.08em;
+  text-wrap: pretty;
+}
+.match section.card:not(.results) {
+  position: absolute;
+  z-index: 4;
+  right: 1.6em;
+  top: 50%;
+  translate: 0 -46%;
+  width: 24em;
+  animation: rise 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.match section.card.wide {
+  width: 30em;
+}
+.wide .options {
+  grid-template-columns: 1fr 1fr;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.4em);
+  }
+}
+.match section.card.watching {
+  width: 23em;
+  font-size: 0.86em;
+  background: linear-gradient(#8d7a8a, #4a3846);
+  animation: none;
+}
+.watching .who {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 2.4em;
+  margin: 0 0 0.9em;
+  font-weight: 600;
+  color: var(--h);
+}
+.watching .who .face {
+  width: 2.2em;
+  height: 2.2em;
+}
+.watching .who .clock {
+  --c: var(--h);
+  right: 0;
+  top: 0;
+  color: var(--bone);
+}
+.sigil {
+  width: 4.4em;
+  height: 4.4em;
+  margin-bottom: 0.7em;
+  padding: 0.85em;
+  color: var(--c);
+  background: color-mix(in oklab, var(--c) 24%, var(--ink));
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.options {
+  display: grid;
+  gap: 0.55em;
+  margin-top: 1.2em;
+}
+.match .option {
+  --edge: #7a5230;
+  --fill: #1c0e26;
+  --cut: 0.5em;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  width: 100%;
+  min-height: 0;
+  padding: 0.6em 1em;
+  text-align: left;
+  opacity: 1;
+}
+.option .icon {
+  flex: none;
+  width: 1.7em;
+  height: 1.7em;
+  color: var(--o);
+}
+.option b {
+  flex: none;
+  font-size: 1.15em;
+  font-weight: 600;
+}
+.option em {
+  font-style: normal;
+  color: var(--gold);
+}
+.option span {
+  margin-left: auto;
+  text-align: right;
+  color: var(--dim);
+}
+.match .option:hover:enabled,
+.match .option:focus-visible {
+  --edge: var(--o, var(--gold));
+  --fill: color-mix(in oklab, var(--o, var(--gold)) 20%, #1c0e26);
+}
+.match .option:focus-visible {
+  --edge: var(--bone);
+}
+.match .option.lit {
+  --edge: var(--gold);
+  --fill: color-mix(in oklab, var(--o, var(--gold)) 34%, #1c0e26);
+}
+.match .watching .option.lit {
+  --edge: var(--bone);
+  --fill: color-mix(in oklab, var(--h) 45%, #1c0e26);
+}
+.lit span {
+  color: var(--bone);
+}
+.match .card .sum {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1em;
+  font-weight: 600;
+}
+.match .big {
+  --edge: var(--gold);
+  --fill: linear-gradient(#c4203a, #6e0f28);
+  width: 100%;
+  min-height: 0;
+  margin-top: 0.8em;
+  padding: 0.4em 1.3em;
+  font-size: 1.5em;
+}
+.match .big:hover:enabled {
+  --fill: linear-gradient(#e8304a, #8a1430);
+}
+.match .big:focus-visible {
+  --edge: var(--bone);
+}
+.match .roll {
+  position: absolute;
+  z-index: 4;
+  left: calc(50% - 1.75em);
+  bottom: 0.45em;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  width: auto;
+  margin: 0;
+  font-size: 2em;
+}
+.match kbd {
+  padding: 0.25em 0.7em;
+  font:
+    600 0.5em "Spectral",
+    serif;
+  color: var(--ink);
+  background: var(--bone);
+}
+
+/* The big moments */
+.spotlight {
+  position: absolute !important;
+  z-index: 3;
+  left: var(--mid);
+  top: 50%;
+  translate: -50% -50%;
+  animation: rise 0.2s ease-out;
+}
+.match .spotlight.card {
+  display: grid;
+  justify-items: center;
+  width: 25em;
+  text-align: center;
+}
+.spotlight.card > .face {
+  width: 7em;
+  height: 7em;
+  margin-bottom: 0.7em;
+  filter: grayscale(1) sepia(1) hue-rotate(80deg);
+}
+.spotlight.dice {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+.spotlight.dice b {
+  font: 3em "Caesar Dressing";
+  color: var(--gold);
+}
+.die {
+  width: 5.5em;
+  height: 5.5em;
+  fill: #1c0d26;
+}
+.die rect {
+  fill: var(--bone);
+  stroke: var(--ink);
+  stroke-width: 7;
+}
+.die .one {
+  fill: #d81f36;
+}
+.duel {
+  display: flex;
+  gap: 2em;
+  margin-bottom: 1em;
+}
+.duel figure {
+  display: grid;
+  justify-items: center;
+  gap: 0.5em;
+  opacity: 0.55;
+}
+.duel .won {
+  opacity: 1;
+}
+.duel .face {
+  width: 6em;
+  height: 6em;
+}
+.duel .die {
+  width: 3.4em;
+  height: 3.4em;
+}
+.places {
+  width: 100%;
+  margin-top: 0.8em;
+  padding: 0;
+  list-style: none;
+}
+.places li {
+  display: grid;
+  grid-template-columns: 1.4em 2.6em 1fr auto;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.35em 0;
+  text-align: left;
+}
+.places li + li {
+  border-top: 1px solid #4a3040;
+}
+.places em {
+  font: 1.8em "Caesar Dressing";
+  color: var(--c);
+}
+.places .face {
+  width: 2.6em;
+  height: 2.6em;
+}
+.places strong {
+  font: 600 1.2em "Spectral";
+  color: var(--gold);
+}
+
+/* The end */
+.match .results {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  translate: -50% -48%;
+  width: 40em;
+}
+.match .results h2 {
+  font-size: 3.4em;
+}
+.results table {
+  width: 100%;
+  margin-top: 0.8em;
+  border-collapse: collapse;
+  font-size: 1.1em;
+  font-variant-numeric: tabular-nums;
+}
+.results tr + tr {
+  border-top: 1px solid #4a3040;
+}
+.results :is(th, td) {
+  padding: 0.4em 0.5em;
+  text-align: right;
+}
+.results thead th {
+  font-weight: 400;
+  color: var(--dim);
+}
+.results :is(thead th:first-child, tbody th, .place) {
+  text-align: left;
+}
+.results tbody th {
+  width: 40%;
+  font-weight: 600;
+}
+.results .place {
+  width: 1.5em;
+  font: 1.8em "Caesar Dressing";
+  color: var(--c);
+}
+.results .total {
+  font-size: 1.25em;
+  font-weight: 600;
+  color: var(--gold);
+}
+.results .face {
+  width: 3em;
+  height: 3em;
+}
+
+/* The flat board, until the 3D one */
+.board {
+  position: absolute;
+  inset: 5.4em 0 5.2em;
+  display: grid;
+  place-items: center;
+}
+.flat-board {
+  display: grid;
+  grid-template: repeat(7, 1fr) / repeat(7, 1fr);
+  gap: 0.35em;
+  height: 100%;
+  aspect-ratio: 1.05;
+  padding: 0;
+  list-style: none;
+  translate: -3.5em 0;
+}
+.space {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  align-items: center;
+  padding: 0.35em 0.3em 0.15em;
+  border: 0.16em solid #5a4030;
+  background: rgb(15 7 22 / 0.9);
+  color: var(--c);
+}
+.space .icon {
+  width: 2em;
+  height: 2em;
+}
+.space span {
+  font-size: 0.9em;
+  color: var(--dim);
+}
+.space.owned {
+  border-color: var(--own);
+  background: color-mix(in oklab, var(--own) 30%, var(--panel));
+}
+.space.temple {
+  outline: 0.2em solid var(--gold);
+  outline-offset: 0.05em;
+}
+.space:hover {
+  background: #331b40;
+}
+.token {
+  z-index: 1;
+  width: 2em;
+  height: 2em;
+  border: 0.18em solid var(--c);
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.token .face {
+  width: 100%;
+  height: 100%;
+  object-position: 50% 6%;
+}
+.token.shade {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.token[data-seat="0"] {
+  place-self: start;
+}
+.token[data-seat="1"] {
+  place-self: start end;
+}
+.token[data-seat="2"] {
+  place-self: end start;
+}
+.token[data-seat="3"] {
+  place-self: end;
+}
+
+.ask {
+  margin: auto;
+  max-width: 28em;
+  padding: 1.6em 1.8em;
+  border: 2px solid var(--gold);
+  border-radius: 0;
+  color: var(--bone);
+  background: var(--panel);
+}
+.ask::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+.ask h2 {
+  font-size: 1.9em;
+  line-height: 1.1;
+  color: var(--gold);
+}
+.ask p {
+  margin: 0.6em 0 1.2em;
+}
+.ask div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.8em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .match *,
+  .match *::before {
+    animation: none !important;
+  }
+}

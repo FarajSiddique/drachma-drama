@@ -1,0 +1,77 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+/** Two friends in one room, with bots in the other two seats, and the match started. */
+async function startMatch(browser: Browser, errors: string[]): Promise<[Page, Page]> {
+  const join = async (name: string, url: string, button: RegExp): Promise<Page> => {
+    // separate contexts, because a seat is remembered per browser
+    const page = await (await browser.newContext()).newPage();
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(url);
+    await page.getByLabel("Your name").fill(name);
+    await page.getByRole("button", { name: button }).click();
+    return page;
+  };
+  const ada = await join("Ada", "/", /Create a room/);
+  await expect(ada).toHaveURL(/\/r\/[A-Z]{5}$/);
+  const ben = await join("Ben", ada.url(), /Join room/);
+  await expect(ada.getByText("Ben")).toBeVisible();
+  await ada.getByRole("button", { name: "Start the match" }).click();
+  return [ada, ben];
+}
+const roll = (page: Page) => page.getByRole("button", { name: /^Roll/ });
+const money = (page: Page) => page.locator(".player-card .money").allTextContents();
+
+const inRoundTwo = async (page: Page): Promise<boolean> => page.getByText("Round 2 of 10").isVisible();
+
+/** Answers whatever this player is asked, the cheap way, until `done`. */
+async function playUntil(page: Page, done: (page: Page) => Promise<boolean>): Promise<void> {
+  while (!(await done(page))) {
+    const button = roll(page).or(page.locator("section.card:not(.watching) .option").last()).first();
+    // it may close between looking and clicking
+    if (await button.isVisible()) await button.click({ timeout: 2000 }).catch(() => null);
+    await page.waitForTimeout(100);
+  }
+}
+
+test("two friends and two bots play, watch each other, reload and end the match", async ({ browser }, info) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  const [ada, ben] = await startMatch(browser, errors);
+  await expect(ada.getByText("Round 1 of 10")).toBeVisible();
+  await expect(ben.getByRole("listitem").filter({ hasText: "bot" })).toHaveCount(2);
+  await expect(ben.getByRole("button", { name: "End match" })).toBeHidden();
+
+  // the first person to be up rolls, and the other watches with nothing to click
+  const isUp = async (page: Page): Promise<boolean> => roll(page).isVisible();
+  await expect.poll(async () => (await isUp(ada)) || (await isUp(ben)), { timeout: 60_000 }).toBe(true);
+  const [first, other] = (await isUp(ada)) ? [ada, ben] : [ben, ada];
+  await expect(first).toHaveTitle("Your turn");
+  await expect(roll(other)).toBeHidden();
+  await expect(other.getByRole("timer")).toBeVisible();
+  await first.keyboard.press("Space");
+  await expect(first.locator(".feed")).toContainText("You rolled");
+  await expect(other.locator(".feed")).toContainText(first === ada ? "Ada rolled" : "Ben rolled");
+
+  await Promise.all([ada, ben].map((page) => playUntil(page, inRoundTwo)));
+  await expect.poll(async () => JSON.stringify(await money(ada))).toBe(JSON.stringify(await money(ben)));
+  await ada.screenshot({ path: info.outputPath("1-round-two.png") });
+
+  // a reload lands in the same match
+  await ben.reload();
+  await expect(ben.getByText(/Round \d+ of 10/)).toBeVisible();
+  await expect(ben.locator(".player-card").nth(1)).toContainText("You");
+
+  // someone who leaves is covered at once, and gets back in with the link
+  const link = ben.url();
+  await ben.getByRole("button", { name: "Leave" }).click();
+  await ben.getByRole("dialog").getByRole("button", { name: "Leave" }).click();
+  await expect(ada.getByText("bot playing")).toBeVisible();
+  await ben.goto(link);
+  await expect(ada.getByText("bot playing")).toBeHidden();
+
+  await ada.getByRole("button", { name: "End match" }).click();
+  await ada.getByRole("dialog").getByRole("button", { name: "End match" }).click();
+  await expect(ada.getByRole("button", { name: "Start the match" })).toBeVisible();
+  await expect(ben.getByText("The host starts the match")).toBeVisible();
+  expect(errors).toEqual([]);
+});

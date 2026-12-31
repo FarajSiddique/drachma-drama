@@ -31,6 +31,8 @@ export interface Player {
   readonly money: number;
   readonly at: number;
   readonly boons: readonly HeldBoon[];
+  /** The round they went out, or null while they are in. */
+  readonly outIn: number | null;
 }
 
 /** What the match is waiting for. `actor` says whose choice it is. */

@@ -132,6 +132,11 @@ label {
   border-radius: 10px;
   background: rgb(12 5 18 / 0.88);
 }
+.lobby .actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
 .lobby h1 {
   font-size: 2.2rem;
   line-height: 1.1;
@@ -225,6 +230,16 @@ label {
 .boards label:has(:focus-visible) {
   outline: 3px solid var(--bone);
 }
+.boards label:has(:disabled) img {
+  filter: grayscale(0.8) brightness(0.6);
+}
+.boards fieldset:disabled label:has(:checked) img {
+  filter: none;
+}
+.boards small {
+  float: right;
+  color: var(--dim);
+}
 .boards input {
   position: absolute;
   opacity: 0;
@@ -242,6 +257,7 @@ label {
 }
 .offline {
   position: fixed;
+  z-index: 10;
   inset: 0 0 auto;
   padding: 0.6rem;
   text-align: center;
