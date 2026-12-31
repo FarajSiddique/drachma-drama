@@ -129,9 +129,9 @@ export class Round {
     for (; stage.nextTick <= now; stage.nextTick += TICK_MS) events.push(...this.step());
 
     const watching = SEATS.some((s) => !isOut(state.fighters[s]) && this.host.hasPlayer(s));
-    // Only bots are left, so nobody has to sit through the rest.
-    if (!watching) while (!rules.over(state)) this.step();
     this.host.show(this.view(events));
+    // Only bots are left, so nobody has to sit through the rest, or sees where it left them.
+    if (!watching) while (!rules.over(state)) this.step();
     if (!rules.over(state)) return stage.nextTick;
     const places = rules.results(state, Math.random);
     this.host.show({ kind: "over", places });

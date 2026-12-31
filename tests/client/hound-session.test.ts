@@ -196,22 +196,9 @@ test("a fall with one heart left takes it only when the room says so", () => {
   expect(mine.some((f) => f.doing.kind === "fall")).toBe(true);
   expect(mine.at(-1)!.doing.kind).toBe("out");
   expect(mine.filter((f) => f.doing.kind === "out" && f.hearts > 0)).toHaveLength(0);
-});
-
-test("a bot that goes out on the same tick as you does not leave you standing", () => {
-  const room = new Practice(2, { random: seeded(5), lag: () => 0, setUp: quiet });
-  const session = new Session(2);
-  const at = (tick: number) => ({ ...structuredClone(room.state), tick });
-  const [used, silent] = [
-    [0, 0, 0, 0],
-    [0, 0, 0, 0],
-  ];
-  session.receive({ kind: "playing", state: at(100), events: [], used, silent }, 0);
-  const events = ([1, 2] as const).map((seat) => ({ kind: "out", seat }) as const);
-  session.receive({ kind: "playing", state: at(400), events, used, silent }, 33);
-  // rivals are drawn a little in the past
-  const { heroes } = session.picture(300, 0.016)!;
-  expect(heroes.map((h) => h.fighter.doing.kind)).toEqual(["free", "out", "out", "free"]);
+  // nor does it start on the way back to the middle
+  const falling = shots.filter((shot) => hero(shot, 2).fighter.doing.kind === "fall");
+  expect(Math.min(...falling.map((shot) => hero(shot, 2).x))).toBeGreaterThan(9);
 });
 
 test("a whole round against bots ends on the hit that put you out, not on where the bots went after it", () => {

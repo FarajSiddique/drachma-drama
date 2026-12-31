@@ -80,10 +80,10 @@ export class Practice {
     const input = (seat: Seat): Input => (seat === me ? mine : rivals(state, seat));
     const step = (): HoundEvent[] => rules.step(state, { 0: input(0), 1: input(1), 2: input(2), 3: input(3) }, random);
     const events = step();
-    if (state.fighters[me].doing.kind === "out") while (!rules.over(state)) step();
     const mineOnly = (n: number): number[] => SEATS.map((s) => (s === me ? n : 0));
     const counts = { used: mineOnly(this.used), silent: mineOnly(this.silent) };
     this.toScreen.put({ kind: "playing", state: structuredClone(state), events, ...counts }, now + lag(now));
+    if (state.fighters[me].doing.kind === "out") while (!rules.over(state)) step();
     if (!rules.over(state)) return;
     this.over = true;
     this.toScreen.put({ kind: "over", places: rules.results(state, random) }, now + lag(now));

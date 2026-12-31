@@ -87,8 +87,8 @@ export class Arena implements View {
     const now = time * 1000;
     const { controls, session } = this;
     // with nothing to see, a bot plays better than someone pressing keys blindly
-    const isDrawn = !this.context.isContextLost();
-    if (controls && isDrawn) session?.advance(now, () => controls.read(), this.send);
+    if (this.context.isContextLost()) controls?.read();
+    else if (controls) session?.advance(now, () => controls.read(), this.send);
     const picture = session?.picture(now, dt) ?? null;
     if (picture) this.draw(picture, dt, time);
     this.hound.update(time, dt, picture ? this.attacks.heads(picture.tick) : []);

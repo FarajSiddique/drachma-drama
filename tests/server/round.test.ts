@@ -203,6 +203,8 @@ test("when only bots are left the rest happens at once, and the match gets the r
   expect(new Set(places.map((p) => p.seat))).toEqual(new Set([0, 1, 2, 3]));
   expect(played + tick / TICK_RATE).toBeLessThan(mine.seconds + 3);
   expect(longest).toBeGreaterThanOrEqual(mine.seconds);
+  // the last thing she sees is her own end. One update can hold up to 8 ticks after a stall.
+  expect(last(ada, "playing")!.state.tick).toBeLessThan(mine.seconds * TICK_RATE + 9);
 
   await until(() => expect(ada.now.type).toBe("played"));
   const { events, match, clock } = ada.played.at(-1)!;

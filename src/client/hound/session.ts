@@ -18,7 +18,7 @@ const TICK_MS = 1000 / TICK_RATE;
 const LOST_MS = 1000;
 /** Do not replay a long pause of this computer. */
 const LONGEST_PAUSE_MS = 250;
-/** More ticks than this at once means the room played the rest of the round by itself, with only bots left. */
+/** Further out than this many ticks, the clock jumps to the right time and does not drift there. */
 const LEAP = 10;
 /** Hits older than this are not shown, for example after coming back to the tab. */
 const STALE_MS = 500;
@@ -66,8 +66,8 @@ export class Session {
       this.winner = view.places[0]?.seat ?? null;
       return;
     }
-    const { state, events } =
-      view.kind === "playing" ? withoutLeap(view, this.latest) : { state: view.state, events: [] };
+    const { state } = view;
+    const events = view.kind === "playing" ? view.events : [];
     this.rivals.add(state, view.kind === "playing" ? now : null);
     this.own ??= new OwnHero(this.me, state);
     if (view.kind === "playing") {
@@ -116,10 +116,9 @@ export class Session {
     return {
       heroes: SEATS.map((seat) => {
         if (seat === this.me) {
-          // hearts, and losing the last one, only ever come from the server, so a hero never disappears and comes back
-          const { hearts, doing } = latest.fighters[seat];
-          const mine = this.isLost(now) ? halted(own.fighter) : own.fighter;
-          const fighter = { ...mine, hearts, ...(isOut(mine) && { doing }) };
+          // hearts only ever come from the server, so one never disappears and comes back
+          const { hearts } = latest.fighters[seat];
+          const fighter = { ...(this.isLost(now) ? halted(own.fighter) : own.fighter), hearts };
           return { seat, fighter, tick: own.tick, ...own.at(dt) };
         }
         const { fighter, spot } = this.rivals.at(seat, now, dt);
@@ -135,7 +134,7 @@ export class Session {
   /** Fire runs on this hero's clock while they play, and on everyone else's once there is only watching left. */
   private moveClock(own: OwnHero, past: number, dt: number): void {
     if (!this.playing && this.winner === null) return;
-    const watching = !this.playing || (this.latest !== null && isOut(this.latest.fighters[this.me]));
+    const watching = !this.playing || isOut(own.fighter);
     const target = watching ? past : own.tick;
     this.clock += dt * TICK_RATE;
     this.clock += (target - this.clock) * (Math.abs(target - this.clock) > LEAP ? 1 : approach(watching ? 3 : 12, dt));
@@ -148,21 +147,4 @@ export class Session {
     this.events = this.events.filter((e) => !ready.includes(e));
     return ready.filter((e) => now - e.heardAt < STALE_MS).map((e) => e.event);
   }
-}
-
-/**
- * When the last person goes out, the room plays the rest at once. It sends how that ended, with the events up to when
- * they went out. Showing the end would make the bots jump about, so the picture stops at that moment.
- */
-function withoutLeap(
-  { state, events }: Extract<RoundView, { kind: "playing" }>,
-  before: HoundState | null,
-): { state: HoundState; events: readonly HoundEvent[] } {
-  if (!before || state.tick - before.tick <= LEAP) return { state, events };
-  const held = structuredClone(before);
-  held.tick++;
-  for (const { kind, seat } of events) {
-    if (kind === "out") Object.assign(held.fighters[seat], { hearts: 0, doing: { kind: "out", at: held.tick } });
-  }
-  return { state: held, events };
 }

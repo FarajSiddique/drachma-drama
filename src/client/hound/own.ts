@@ -1,6 +1,6 @@
 import type { Seat } from "../../shared/heroes.ts";
 import { houndRules } from "../../shared/minigames/hound/rules.ts";
-import type { Fighter, HoundState, Spot } from "../../shared/minigames/hound/state.ts";
+import { isOut, type Fighter, type HoundState, type Spot } from "../../shared/minigames/hound/state.ts";
 import type { Input } from "../../shared/minigames/minigame.ts";
 import { lerp } from "../scene/math.ts";
 import { Glide } from "./glide.ts";
@@ -74,5 +74,7 @@ export class OwnHero {
     this.before = this.now;
     this.now = structuredClone(this.now);
     houndRules.predict(this.now, this.seat, input);
+    // only the server takes the last heart, so until it does the hero stays where it was
+    if (isOut(this.fighter)) this.now.fighters[this.seat] = this.before.fighters[this.seat];
   }
 }
