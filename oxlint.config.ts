@@ -8,8 +8,7 @@ import { defineConfig } from "oxlint";
 export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
-  // experiments/ is throwaway code that never ships. It is still formatted and type-checked.
-  ignorePatterns: ["dist/**", ".cloudflare/**", "experiments/**", "lint/canary/src/**"],
+  ignorePatterns: ["dist/**", ".cloudflare/**", "lint/canary/src/**"],
   // Types are checked by `npm run types`, because each folder has its own tsconfig.
   options: { typeAware: true, typeCheck: false, reportUnusedDisableDirectives: "error" },
   categories: { correctness: "error", suspicious: "error" },
