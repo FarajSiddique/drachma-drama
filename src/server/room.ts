@@ -135,7 +135,7 @@ export class Room extends DurableObject {
     const saved = this.refresh({ ...room, host, playing, players: room.players.with(seat, player) }, now);
     send(socket, { type: "seated", seat, token: player.token });
     this.broadcastRoom();
-    if (saved.playing) this.showMatch(socket, saved, saved.playing, seat);
+    if (saved.playing) this.showMatch(socket, saved, seat, moment(saved.playing, now));
   }
 
   /** Someone is back. A round that is still running carries on, but a match that stopped gets a full clock. */
@@ -143,8 +143,8 @@ export class Room extends DurableObject {
     return playing.paused && !this.round ? restartClock(playing, now) : playing;
   }
 
-  private showMatch(socket: WebSocket, room: Saved, playing: Playing, seat: Seat): void {
-    send(socket, { type: "match", ...moment(playing, Date.now()) });
+  private showMatch(socket: WebSocket, room: Saved, seat: Seat, present: Moment): void {
+    send(socket, { type: "match", ...present });
     const round = this.currentRound(room);
     round?.joined(seat);
     if (round) send(socket, { type: "round", round: round.view() });

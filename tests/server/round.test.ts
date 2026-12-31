@@ -239,7 +239,10 @@ test("if everyone drops, bots finish the round and the match pauses", async () =
   await begin(clients);
   ada.close();
   const room = exports.Room.getByName(code);
-  await until(async () => expect((await room.view())!.players[0]!.connected).toBe(false));
+  await until(async () => {
+    const saved = await runInDurableObject(room, (_, state) => state.storage.kv.get<Saved>("room"));
+    expect(saved!.players[0]!.away).not.toBeNull();
+  });
   await nextAlarm(code);
   await until(async () => expect((await savedPlaying(code)).match.played).toEqual(["hound"]));
   expect(await savedPlaying(code)).toMatchObject({ step: 1, paused: true });
