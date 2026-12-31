@@ -110,8 +110,8 @@ export class Room extends DurableObject {
     const action = botAction(match, Math.random);
     if (seat === null || action === null) {
       // Until the minigames are built, every place is luck.
-      this.advance(playing, finishMinigame(match, shuffle(SEATS, Math.random), Math.random), null);
-    } else this.advance(playing, play(match, seat, action, Math.random), { seat, action, by: move.by });
+      this.advance(saved, playing, finishMinigame(match, shuffle(SEATS, Math.random), Math.random), null);
+    } else this.advance(saved, playing, play(match, seat, action, Math.random), { seat, action, by: move.by });
   }
 
   private join(socket: WebSocket, room: Saved, { name, token }: Message<"join">): void {
@@ -185,20 +185,19 @@ export class Room extends DurableObject {
     const { playing } = room;
     if (!playing || step !== playing.step) return;
     const played = play(playing.match, seat, action, Math.random);
-    if (played) this.advance(playing, played, { seat, action, by: "player" });
+    if (played) this.advance(room, playing, played, { seat, action, by: "player" });
     // Their screen offered something the rules refuse, so show them where the match really is.
     else send(socket, { type: "match", ...moment(playing, Date.now()) });
   }
 
   /** Saves what happened, then tells everyone. The next choice opens once their screens have shown it. */
-  private advance(before: Playing, played: Played | null, choice: Choice | null): void {
-    if (!this.saved) return;
+  private advance(room: Saved, before: Playing, played: Played | null, choice: Choice | null): void {
     if (!played) throw new Error(`The rules refused ${JSON.stringify(choice)} in ${before.match.phase.kind}`);
     const now = Date.now();
     const { match, events } = played;
     const opensAt = Math.max(now, before.opensAt) + playedMs(choice?.action ?? null, events);
     const playing = restartClock({ ...before, match, step: before.step + 1 }, opensAt);
-    this.save({ ...this.saved, playing });
+    this.save({ ...room, playing });
     this.broadcast({ type: "played", choice, events, ...moment(playing, now) });
   }
 
