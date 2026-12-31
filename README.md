@@ -24,6 +24,8 @@ npm run dev      # http://localhost:5190
 | `npm run e2e`    | Four real browsers in one room (first time: `npx playwright install chromium`) |
 | `npm run deploy` | Build and deploy to Cloudflare (first time: `npx cf auth login`)               |
 
+To see the 3D board without playing, open `/dev/board` on the dev server. It has sample matches and both views, and is not part of the build.
+
 To try the API by hand, open `bruno/` in Bruno. Or start the dev server and run `npx @usebruno/cli run rooms --env local` from that folder.
 
 ## Where things live
@@ -36,6 +38,10 @@ To try the API by hand, open `bruno/` in Bruno. Or start the dev server and run 
   - `minigames/`: what each minigame has to provide
 - `src/server/`: `worker.ts` routes requests, `room.ts` is one game room.
 - `src/client/`: `net/` is the connection, `ui/` is menus.
+  - `scene/`: the renderer, models, heroes and hound, with no idea of the board, so minigames can use them
+  - `board/`: River Styx. `view.tsx` is the component, `board.ts` is what animations move.
+  - `glyphs.ts`: the emblems of heroes and spaces
+- `blender/`: the scripts that sculpt every model. `sh blender/build.sh` rebuilds them (needs Blender 5.3).
 - `docs/decisions/`: why it is built this way.
 - `docs/linting.md`: how code is checked, and how to add a rule. `docs/retro-log.md` has the mistakes behind them.
 

@@ -10,3 +10,7 @@ playwright-report/
 
 # ElevenLabs audio: the license does not allow sharing the files on their own.
 /public/audio/
+
+# Uncompressed exports from Blender. blender/build.sh makes them again.
+/blender/raw/
+__pycache__/

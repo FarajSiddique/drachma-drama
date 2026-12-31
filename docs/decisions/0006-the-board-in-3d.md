@@ -12,14 +12,16 @@ River Styx is drawn with three.js in the look approved in the prototypes: ink sh
 - **Owned spaces** have the owner's color on the ring and roof, plus a badge with their emblem on the front rim. Color alone fails colorblind players, and Bront's amber was lost against the gold rim.
 - **Minigame spaces** show an ivory laurel wreath. It suits every minigame, and no other space uses that color.
 - **Heroes** get a floating portrait in the whole-board view, visible through buildings. Yours says "You". The close view only has the ring under whoever's turn it is.
+- **The close camera moves aside when something is in the way.** At the back of the board the prototype's camera was inside the hound, so it now comes in front and sees wider. On the right, the shrine of one space stood in front of the next two, so it looks at those from the middle of the board.
+- **Players who are out** stand beside the hound, see-through and river green.
 - **The board is never still:** lava, flames, the hound and the heroes keep moving. The camera's slow drift stops for anyone who asked their computer to reduce motion.
 - **Hovering** highlights a space and reports which one it is. What to say about it belongs to the interface.
 
 ## Slow computers
 
-The game lowers quality by itself, with no settings menu: first resolution, then shadows, then glow. Outlines and colors never change, because they are the look.
+The game lowers quality by itself, with no settings menu: first resolution, then shadows, then glow. Outlines and colors never change, because they are the look. If none of it helps, the browser itself is holding frames back (some do to save battery), so full quality returns.
 
-A frame of the prototype takes about 3.4 ms on an M5 Pro at 1440 x 810. No slow laptop has been tried yet.
+On an M5 Pro at 1440 x 810, a mid-game frame of the whole board takes about 3.0 ms, against 3.2 ms for the prototype measured the same way. No slow laptop has been tried yet.
 
 ## Loading
 

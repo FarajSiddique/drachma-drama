@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { BOARD_IDS } from "../../shared/boards/boards.ts";
 import { HEROES, SEATS } from "../../shared/heroes.ts";
 import { NAMES } from "../../shared/names.ts";
+import { preloadBoard } from "../board/view.tsx";
 import { connect, disconnect, mySeat, room, send, status, type Status } from "../net/connection.ts";
 
 const STOPPED: Partial<Record<Status, string>> = {
@@ -17,6 +18,8 @@ export function Lobby({ code, name, onLeave }: { code: string; name: string; onL
     connect(code, name);
     return disconnect;
   }, [code, name]);
+
+  useEffect(preloadBoard, []);
 
   const stopped = STOPPED[status.value];
   const view = room.value;
