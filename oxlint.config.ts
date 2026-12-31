@@ -90,7 +90,7 @@ export default defineConfig({
               NO_SERVER,
               {
                 // Anything up a folder except ../../shared/. The linter's regex has no "not followed by".
-                regex: String.raw`^\.\./([^.]|\.\./[^s])`,
+                regex: String.raw`^(\./)*\.\./([^.]|\.\./[^s])`,
                 message: "scene/ is for every board and minigame: it can only import itself, shared/ and packages.",
               },
             ],
