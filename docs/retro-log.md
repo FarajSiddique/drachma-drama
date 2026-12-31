@@ -11,13 +11,13 @@ Mistakes made while building this, and what stops each one now. The `retro` skil
 | A seat was used as a yes or no, which treats seat 0 as nobody                                                       | The prototypes' board and minigames | Oxlint `typescript/strict-boolean-expressions`                              |
 | Browser tests could run against another branch, because every checkout shared port 5190 and reused any server on it | Steps 2 and 3, PRs #4 and #5        | Each worktree has its own port (`ports.ts`), and tests never reuse a server |
 | The close camera hid the hero, first behind the hound, then behind a shrine                                         | The 3D board, PR #5                 | `tests/client/in-sight.test.ts`                                             |
+| The first room after a first deploy failed twice, and nothing retried                                               | Timing test, PR #1                  | A test that room creation survives failures                                 |
 
 ## Needs a fix
 
-| Mistake                                                               | Seen in            | Plan                                                                          |
-| --------------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------- |
-| Cloudflare logs every WebSocket message unless told not to            | Timing test, PR #1 | Set `observability.logs.invocationLogs: false` in the PR that adds a minigame |
-| The first room after a first deploy failed twice, and nothing retries | Timing test, PR #1 | Retry room creation in the online match PR                                    |
+| Mistake                                                    | Seen in            | Plan                                                                          |
+| ---------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------- |
+| Cloudflare logs every WebSocket message unless told not to | Timing test, PR #1 | Set `observability.logs.invocationLogs: false` in the PR that adds a minigame |
 
 ## Seen once
 

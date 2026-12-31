@@ -27,7 +27,7 @@ export interface Played {
 }
 
 export function createMatch(board: BoardId, random: Random): MatchState {
-  const player: Player = { money: ECONOMY.startMoney, at: 0, boons: [] };
+  const player: Player = { money: ECONOMY.startMoney, at: 0, boons: [], outIn: null };
   const starter = pick(SEATS, random);
   return {
     board,

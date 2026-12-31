@@ -8,7 +8,7 @@ type Four<X> = readonly [X, X, X, X];
 
 const start: MatchState = createMatch("styx", () => 0);
 
-const player = (space: number): Player => ({ money: 200, at: space, boons: [] });
+const player = (space: number): Player => ({ money: 200, at: space, boons: [], outIn: null });
 
 function sample(at: Four<number>, owned: readonly Owned[], rest: Partial<MatchState> = {}): MatchState {
   const [a, b, c, d] = at;

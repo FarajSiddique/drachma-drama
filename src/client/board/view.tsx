@@ -77,7 +77,12 @@ export function BoardView({ match, you, view, covered, onHover, onBoard }: Props
   useEffect(() => board?.look(view, covered), [board, view, covered]);
 
   return (
-    <div ref={parentRef} class="board" role="img" aria-label={NAMES.boards[match.board].name}>
+    <div
+      ref={parentRef}
+      class="board"
+      role={status === "ready" ? "img" : undefined}
+      aria-label={NAMES.boards[match.board].name}
+    >
       {status !== "ready" && (
         <div class="board-wait" style={{ backgroundImage: `url(/boards/${match.board}.webp)` }}>
           <Wait status={status} />

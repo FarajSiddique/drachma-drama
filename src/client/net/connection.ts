@@ -1,14 +1,9 @@
-import { signal } from "@preact/signals";
 import ReconnectingWebSocket from "partysocket/ws";
-import type { Seat } from "../../shared/heroes.ts";
-import { CLOSE, type ClientMessage, type RoomView, type ServerMessage } from "../../shared/protocol.ts";
+import type { Action } from "../../shared/board/actions.ts";
+import { CLOSE, type ClientMessage, type ServerMessage } from "../../shared/protocol.ts";
+import { jumpTo, open, playNext } from "../match/playback.ts";
 import { read, write } from "../storage.ts";
-
-export type Status = "connecting" | "open" | "full" | "replaced" | "invalid" | "missing";
-
-export const status = signal<Status>("connecting");
-export const room = signal<RoomView | null>(null);
-export const mySeat = signal<Seat | null>(null);
+import { mySeat, room, status } from "./room.ts";
 
 let socket: ReconnectingWebSocket | null = null;
 
@@ -24,14 +19,7 @@ export function connect(code: string, name: string): void {
   });
   ws.addEventListener("message", (event) => {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- our own server wrote it, from this same type
-    const message = JSON.parse(String(event.data)) as ServerMessage;
-    if (message.type === "seated") {
-      write(tokenKey, message.token);
-      mySeat.value = message.seat;
-    } else {
-      room.value = message.room;
-      status.value = "open";
-    }
+    receive(JSON.parse(String(event.data)) as ServerMessage, tokenKey);
   });
   ws.addEventListener("close", (event) => {
     if (socket !== ws) return;
@@ -48,9 +36,38 @@ export function disconnect(): void {
   ws?.close();
   status.value = "connecting";
   room.value = mySeat.value = null;
+  jumpTo(null);
 }
 
-/** Dropped while offline: by the time it could arrive, the room may have moved on. */
-export function send(message: ClientMessage): void {
-  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+function receive(message: ServerMessage, tokenKey: string): void {
+  switch (message.type) {
+    case "seated":
+      write(tokenKey, message.token);
+      mySeat.value = message.seat;
+      break;
+    case "room":
+      room.value = message.room;
+      status.value = "open";
+      if (!message.room.playing) jumpTo(null);
+      break;
+    case "match":
+      jumpTo(message);
+      break;
+    case "played":
+      playNext(message, mySeat.value);
+      break;
+  }
+}
+
+/** False while offline. Not kept for later, because the room may have moved on by then. */
+export function send(message: ClientMessage): boolean {
+  if (socket?.readyState !== WebSocket.OPEN) return false;
+  socket.send(JSON.stringify(message));
+  return true;
+}
+
+/** Answers the choice on this player's screen, and closes it. */
+export function act(action: Action): void {
+  const choice = open.value;
+  if (choice && send({ type: "act", step: choice.step, action })) open.value = null;
 }

@@ -17,12 +17,13 @@ const CROP = 165;
 
 /** Above a hero's head. */
 const HEIGHT = 2.6;
-/** Pixels from the middle of one portrait to the next when heroes stand together. */
-const GAP = 62;
+/** Pixels between portraits when heroes stand together. */
+const GAP = 8;
 
 /** Round portraits that float over the heroes. They are page elements, so buildings never hide them. */
 export class Portraits {
   private readonly root = document.createElement("div");
+  private width = 0;
   private readonly items = SEATS.map((seat) => {
     const { id, color } = HEROES[seat];
     const element = document.createElement("div");
@@ -63,13 +64,18 @@ export class Portraits {
     this.root.classList.toggle("on", on);
   }
 
+  /** Style.css sets their size, which follows the text size around them. */
+  resize(): void {
+    this.width = this.items[0]?.querySelector("i")?.offsetWidth ?? 0;
+  }
+
   frame(heroes: readonly Hero[], camera: T.Camera, { width, height }: Size): void {
     const heads = heroes.map(({ root }) => {
       const p = root.position.clone().setY(root.position.y + HEIGHT);
       p.project(camera);
       return { x: ((p.x + 1) / 2) * width, y: ((1 - p.y) / 2) * height };
     });
-    spread(heads, GAP).forEach(({ x, y }, i) => {
+    spread(heads, this.width + GAP).forEach(({ x, y }, i) => {
       const element = this.items[i];
       if (element) element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     });

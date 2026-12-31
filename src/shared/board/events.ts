@@ -70,7 +70,10 @@ export function applyEvent(match: MatchState, event: MatchEvent): MatchState {
     case "boonUsed":
       return withPlayer(match, event.seat, { boons: boonsAfter(match.players[event.seat].boons, event) });
     case "eliminated":
-      return { ...withPlayer(match, event.seat, { boons: [] }), shades: [...match.shades, event.seat] };
+      return {
+        ...withPlayer(match, event.seat, { boons: [], outIn: match.round }),
+        shades: [...match.shades, event.seat],
+      };
     case "minigameEnded":
       return { ...match, played: [...match.played, event.id] };
     case "waiting":

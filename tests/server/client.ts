@@ -1,0 +1,93 @@
+import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { parse } from "valibot";
+import { expect, vi } from "vitest";
+import type { Action } from "../../src/shared/board/actions.ts";
+import { CreatedRoom, type ClientMessage, type RoomView, type ServerMessage } from "../../src/shared/protocol.ts";
+
+export const url = (path: string): string => `https://game.test/api/rooms${path}`;
+
+export async function createRoom(): Promise<string> {
+  const response = await exports.default.fetch(url(""), { method: "POST" });
+  expect(response.status).toBe(201);
+  return parse(CreatedRoom, await response.json()).code;
+}
+
+type Match = Extract<ServerMessage, { type: "match" }>;
+type Played = Extract<ServerMessage, { type: "played" }>;
+
+export class Client {
+  room: RoomView | null = null;
+  seat: number | null = null;
+  token = "";
+  closed: number | null = null;
+  /** The snapshot from joining or starting, then everything played since. */
+  start: Match | null = null;
+  played: Played[] = [];
+  private readonly socket: WebSocket;
+  private constructor(socket: WebSocket) {
+    this.socket = socket;
+    socket.addEventListener("message", (event) => {
+      const message = JSON.parse(event.data as string) as ServerMessage;
+      if (message.type === "room") this.room = message.room;
+      else if (message.type === "seated") [this.seat, this.token] = [message.seat, message.token];
+      else if (message.type === "played") this.played.push(message);
+      else [this.start, this.played] = [message, []];
+    });
+    socket.addEventListener("close", (event) => {
+      this.closed = event.code;
+    });
+    socket.accept();
+  }
+  static async open(code: string): Promise<Client> {
+    const response = await exports.default.fetch(url(`/${code}/socket`), { headers: { Upgrade: "websocket" } });
+    expect(response.status).toBe(101);
+    const { webSocket } = response;
+    if (!webSocket) throw new Error("No socket");
+    return new Client(webSocket);
+  }
+  static async join(code: string, name: string, token?: string): Promise<Client> {
+    const client = await Client.open(code);
+    client.send({ type: "join", name, ...(token && { token }) });
+    await vi.waitFor(() => expect(client.room ?? client.closed).not.toBeNull());
+    return client;
+  }
+  /** The latest thing this player was told about the match. */
+  get now(): Match | Played {
+    const latest = this.played.at(-1) ?? this.start;
+    if (!latest) throw new Error("No match yet");
+    return latest;
+  }
+  send(message: ClientMessage): void {
+    this.sendRaw(JSON.stringify(message));
+  }
+  sendRaw(raw: string): void {
+    this.socket.send(raw);
+  }
+  act(action: Action, step = this.now.step): void {
+    this.send({ type: "act", step, action });
+  }
+  close(): void {
+    this.socket.close(1000);
+  }
+}
+
+const realNow = Date.now.bind(Date);
+let ahead = 0;
+/** Call before each test that uses `skipTo` or `nextAlarm`. */
+export function controlTime(): void {
+  ahead = 0;
+  vi.spyOn(Date, "now").mockImplementation(() => realNow() + ahead);
+}
+/** Moves the clock forward and wakes the room, as its alarm would. */
+export async function skip(code: string, ms: number): Promise<void> {
+  ahead += ms;
+  await runDurableObjectAlarm(exports.Room.getByName(code));
+}
+/** Moves the clock to whatever the room is waiting for. Returns how long that was. */
+export async function nextAlarm(code: string): Promise<number> {
+  const at = await runInDurableObject(exports.Room.getByName(code), (_, state) => state.storage.getAlarm());
+  const wait = Math.max(0, (at ?? 0) - Date.now());
+  await skip(code, wait);
+  return wait;
+}

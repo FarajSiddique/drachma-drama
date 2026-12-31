@@ -119,6 +119,7 @@ export class Board implements View {
 
   resize(width: number, height: number): void {
     this.camera.size = { width, height };
+    this.portraits.resize();
   }
 
   shown(on: boolean): void {

@@ -1,6 +1,6 @@
-import type { Glyph } from "../glyphs.ts";
+import { GODS, type Mark } from "../match/icons.ts";
 import { item, TAU, type V3 } from "../scene/math.ts";
-import { SPACE_COUNT, type SpaceKind } from "../../shared/board/spaces.ts";
+import { SPACE_COUNT } from "../../shared/board/spaces.ts";
 
 /** The path is an ellipse with these radii. */
 export const RX = 15;
@@ -34,25 +34,10 @@ export const PLOTS: readonly V3[] = SPOTS.map(([x, y, z]) => {
   return [x + nx * k, y, z + nz * k];
 });
 
-export interface Mark {
-  glyph: Glyph;
-  color: string;
-}
-/** The god of each side of the board, cheapest first. Their names are in names.ts. */
-export const GODS: readonly (Mark & { dark: string })[] = [
-  { glyph: "pomegranate", color: "#ff5f8f", dark: "#7a1440" },
-  { glyph: "torch", color: "#c07bff", dark: "#4a1a8c" },
-  { glyph: "star", color: "#6fa2ff", dark: "#1d2f8c" },
-  { glyph: "sword", color: "#ff5236", dark: "#7a1010" },
-];
-export const MARKS: Record<Exclude<SpaceKind, "shrine">, Mark> = {
-  gate: { glyph: "gate", color: "#ffd46a" },
-  fate: { glyph: "fates", color: "#c9b2ff" },
-  boon: { glyph: "boon", color: "#7dffc0" },
-  thief: { glyph: "thief", color: "#ffb35c" },
-  // ivory, which no other space uses
-  minigame: { glyph: "wreath", color: "#fff1cf" },
-};
+/** The shaded color of each side of the board. */
+const DARK = ["#7a1440", "#4a1a8c", "#1d2f8c", "#7a1010"] as const;
+/** The god of each side, cheapest first. */
+export const SIDES: readonly (Mark & { dark: string })[] = GODS.styx.map((god, i) => ({ ...god, dark: item(DARK, i) }));
 
 export const SPACE_STONE = ["#5c3a60", "#1c0a22"] as const;
 export const SPACE_FACE = ["#4a2c50", "#241028"] as const;

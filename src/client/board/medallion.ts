@@ -1,8 +1,8 @@
 import * as T from "three";
-import { GLYPHS, type Glyph } from "../glyphs.ts";
+import { GLYPHS, type Glyph, type Mark } from "../match/icons.ts";
 import { canvas2d } from "../scene/look.ts";
 import { TAU } from "../scene/math.ts";
-import { SPACE_FACE, SPACE_GOLD, type Mark } from "./styx.ts";
+import { SPACE_FACE, SPACE_GOLD } from "./styx.ts";
 
 const INK = "#0b0512";
 /** One turn of the Greek key, as steps around the ring and out from it. */

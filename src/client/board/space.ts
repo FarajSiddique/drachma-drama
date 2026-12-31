@@ -1,7 +1,7 @@
 import * as T from "three";
 import { HEROES, type Seat } from "../../shared/heroes.ts";
 import type { Space } from "../../shared/board/spaces.ts";
-import { HERO_GLYPHS } from "../glyphs.ts";
+import { HERO_GLYPHS, SPACE_MARKS, type Mark } from "../match/icons.ts";
 import { flame } from "../scene/elements.ts";
 import { glowMesh, inked, toon } from "../scene/ink.ts";
 import { item } from "../scene/math.ts";
@@ -10,7 +10,7 @@ import { GILT } from "../scene/palette.ts";
 import { shrine } from "../scene/props.ts";
 import { release } from "../scene/stage.ts";
 import { badge, medallion } from "./medallion.ts";
-import { GODS, MARKS, PLOTS, SPACE_FACE, SPACE_GOLD, SPACE_STONE, SPOTS, type Mark } from "./styx.ts";
+import { PLOTS, SIDES, SPACE_FACE, SPACE_GOLD, SPACE_STONE, SPOTS } from "./styx.ts";
 
 /** Shapes and pictures that many spaces use, made once for each board. */
 export class SpaceKit {
@@ -76,7 +76,7 @@ export class SpaceModel {
   constructor(kit: SpaceKit, spot: number, space: Space) {
     this.kit = kit;
     this.spot = spot;
-    const base = kit.base(space.kind === "shrine" ? item(GODS, space.side) : MARKS[space.kind]);
+    const base = kit.base(space.kind === "shrine" ? item(SIDES, space.side) : SPACE_MARKS[space.kind]);
     this.rim = kit.rim();
     this.badge = kit.badge();
     this.rim.visible = this.badge.visible = false;
@@ -86,7 +86,7 @@ export class SpaceModel {
     if (space.kind === "shrine") {
       const plinth = kit.plinth();
       plinth.position.set(...item(PLOTS, spot));
-      const { color, dark } = item(GODS, space.side);
+      const { color, dark } = item(SIDES, space.side);
       this.ember = flame(0.42, [dark, color, "#fff6e0"]);
       this.ember.position.y = 0.36;
       this.root.add(plinth.add(this.ember));
