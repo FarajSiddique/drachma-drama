@@ -1,5 +1,6 @@
 import type { MatchState } from "../../shared/board/match.ts";
 import { HEROES, SEATS, type Seat } from "../../shared/heroes.ts";
+import { calm } from "../scene/calm.ts";
 import { Hero } from "../scene/hero.ts";
 import { ring } from "../scene/ink.ts";
 import { item } from "../scene/math.ts";
@@ -13,9 +14,6 @@ import { place } from "./places.ts";
 import { Portraits } from "./portraits.ts";
 import { scenery, theHound } from "./scenery.ts";
 import { SpaceKit, SpaceModel } from "./space.ts";
-
-/** For players who asked their computer to reduce motion. */
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 /** Runs before each picture, in seconds. */
 export type Tick = (dt: number, time: number) => void;
