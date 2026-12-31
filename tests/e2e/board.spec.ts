@@ -100,3 +100,15 @@ test("a browser without 3D says so", async ({ page }) => {
   await page.goto("/dev/board");
   await expect(page.getByRole("alert")).toContainText("This browser cannot draw the 3D board");
 });
+
+test("a graphics card that stops says so, and the board comes back when it does", async ({ page }) => {
+  await page.goto("/dev/board");
+  await ready(page);
+  const card = await page.evaluateHandle(() =>
+    window.board?.screen.renderer.getContext().getExtension("WEBGL_lose_context"),
+  );
+  await card.evaluate((c) => c?.loseContext());
+  await expect(page.getByRole("alert")).toContainText("The graphics card stopped");
+  await card.evaluate((c) => c?.restoreContext());
+  await expect(page.getByRole("alert")).toBeHidden();
+});

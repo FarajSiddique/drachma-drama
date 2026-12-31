@@ -53,18 +53,16 @@ export class LinesPass extends ShaderPass {
 
 /** The finish: more contrast and color, paper grain, and a dark ragged edge around the picture. */
 export class GradePass extends ShaderPass {
-  private readonly aspect = { value: 1.78 };
   constructor() {
     super(
       new T.ShaderMaterial({
         uniforms: { tDiffuse: { value: null }, uBrush: uniforms.uBrush, uInk: uniforms.uInk },
         vertexShader: PLAIN,
-        fragmentShader: `uniform sampler2D tDiffuse,uBrush;uniform vec3 uInk;uniform float asp;varying vec2 v;
-        void main(){vec3 c=texture2D(tDiffuse,v).rgb;float n=texture2D(uBrush,v*vec2(asp,1.)*2.4).r-.5;
+        fragmentShader: `uniform sampler2D tDiffuse,uBrush;uniform vec3 uInk;varying vec2 v;
+        void main(){vec3 c=texture2D(tDiffuse,v).rgb;float n=texture2D(uBrush,v*vec2(1.78,1.)*2.4).r-.5;
         c=mix(c,c*c*(3.-2.*c),.42);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.14);c+=n*.035;
         float e=length((v-.5)*vec2(1.12,1.18))+n*.12;c=mix(c,uInk*.35,smoothstep(.5,.9,e)*.85);gl_FragColor=vec4(c,1.);}`,
       }),
     );
-    Object.assign(this.uniforms, { asp: this.aspect });
   }
 }

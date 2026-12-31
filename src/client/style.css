@@ -280,6 +280,7 @@ label {
 }
 .board-wait {
   position: absolute;
+  z-index: 1;
   inset: 0;
   display: grid;
   place-content: center;

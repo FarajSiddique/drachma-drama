@@ -36,7 +36,7 @@ interface Props {
   /** Hands over the board for animating. Null when it is gone again. */
   onBoard?: (board: Board | null) => void;
 }
-type Status = "loading" | "ready" | "failed" | "unsupported";
+type Status = "loading" | "ready" | "failed" | "unsupported" | "lost";
 
 /** The board, filling its parent. Until it is ready it shows a still picture and how far the download is. */
 export function BoardView({ match, you, view, covered, onHover, onBoard }: Props) {
@@ -58,6 +58,10 @@ export function BoardView({ match, you, view, covered, onHover, onBoard }: Props
       const opened = openBoard(parentRef.current, latestRef.current.match, you);
       if (!opened) return "unsupported";
       close = opened.close;
+      const canvas = opened.board.screen.renderer.domElement;
+      // the graphics card can drop the picture, for example when it restarts, and usually gives it back
+      canvas.addEventListener("webglcontextlost", () => !left && setStatus("lost"));
+      canvas.addEventListener("webglcontextrestored", () => !left && setStatus("ready"));
       opened.board.onHover = (space) => latestRef.current.onHover?.(space);
       setBoard(opened.board);
       latestRef.current.onBoard?.(opened.board);
@@ -114,7 +118,11 @@ function Wait({ status }: { status: Exclude<Status, "ready"> }) {
   }
   return (
     <div role="alert">
-      <p>The board did not download. Check your connection, then reload. Your seat is kept.</p>
+      <p>
+        {status === "lost"
+          ? "The graphics card stopped drawing the board. If it does not come back, reload. Your seat is kept."
+          : "The board did not download. Check your connection, then reload. Your seat is kept."}
+      </p>
       <button type="button" class="primary" onClick={() => location.reload()}>
         Reload
       </button>
