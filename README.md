@@ -4,7 +4,9 @@ A browser board game for four friends. Claim shrines, charge tolls, fight over m
 
 ![The lobby, with four heroes and three boards to pick from](docs/lobby.webp)
 
-**So far:** you can create a room, share the link, pick heroes and a board, and get your seat back after a disconnect. The rules of a match are written and tested. Playing one online comes next.
+![Watching a rival decide whether to pay a toll](docs/match.webp)
+
+**So far:** four people can play a whole match from their own screens, with bots in empty seats. The board is a flat stand-in until the 3D one arrives, and minigame places are drawn at random until the first minigame is built.
 
 ## Run it
 
@@ -31,11 +33,11 @@ To try the API by hand, open `bruno/` in Bruno. Or start the dev server and run 
 - `src/shared/`: the rules, as plain TypeScript. Runs on the server, in the browser and in tests.
   - `protocol.ts`: every message between client and server
   - `names.ts`: every hero, board, god, minigame, boon, fate and money name. Rename things here.
-  - `board/`: a whole match. `rules.ts` plays an action, `events.ts` lists what can happen, `bot.ts` picks an action. `economy.ts` has every balance number.
+  - `board/`: a whole match. `rules.ts` plays an action, `events.ts` lists what can happen, `bot.ts` picks an action. `economy.ts` has every balance number, and `pace.ts` how long everything takes to show.
   - `boards/`: the board ids
   - `minigames/`: what each minigame has to provide
-- `src/server/`: `worker.ts` routes requests, `room.ts` is one game room.
-- `src/client/`: `net/` is the connection, `ui/` is menus.
+- `src/server/`: `worker.ts` routes requests, `room.ts` is one game room, `saved.ts` is what it stores and what it waits for.
+- `src/client/`: `net/` is the connection, `match/` plays events and words the cards, `ui/` is what you see.
 - `docs/decisions/`: why it is built this way.
 - `docs/linting.md`: how code is checked, and how to add a rule. `docs/retro-log.md` has the mistakes behind them.
 

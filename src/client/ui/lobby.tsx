@@ -1,37 +1,13 @@
-import { useEffect, useState } from "preact/hooks";
-import { BOARD_IDS } from "../../shared/boards/boards.ts";
+import { useState } from "preact/hooks";
+import { BOARD_IDS, PLAYABLE_BOARDS } from "../../shared/boards/boards.ts";
 import { HEROES, SEATS } from "../../shared/heroes.ts";
 import { NAMES } from "../../shared/names.ts";
-import { connect, disconnect, mySeat, room, send, status, type Status } from "../net/connection.ts";
+import type { RoomView } from "../../shared/protocol.ts";
+import { send } from "../net/connection.ts";
+import { mySeat } from "../net/room.ts";
 
-const STOPPED: Partial<Record<Status, string>> = {
-  full: "This room already has four players.",
-  replaced: "You joined this room from another tab.",
-  invalid: "The server did not understand this page. Reload to get the latest version.",
-  missing: "This room does not exist, or it has expired.",
-};
-
-export function Lobby({ code, name, onLeave }: { code: string; name: string; onLeave: () => void }) {
+export function Lobby({ view }: { view: RoomView }) {
   const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    connect(code, name);
-    return disconnect;
-  }, [code, name]);
-
-  const stopped = STOPPED[status.value];
-  const view = room.value;
-  if (stopped || !view) {
-    return (
-      <main class="notice">
-        <p role="status">{stopped ?? "Joining the room"}</p>
-        {stopped && (
-          <button type="button" onClick={onLeave}>
-            Back to start
-          </button>
-        )}
-      </main>
-    );
-  }
   const host = view.host === mySeat.value;
   const invite = async (): Promise<void> => {
     try {
@@ -49,9 +25,18 @@ export function Lobby({ code, name, onLeave }: { code: string; name: string; onL
           <h1>Room {view.code}</h1>
           <p>{NAMES.boards[view.board].name}. Empty seats are played by bots.</p>
         </div>
-        <button type="button" onClick={() => void invite()}>
-          {copied ? "Link copied" : "Copy invite link"}
-        </button>
+        <div class="actions">
+          <button type="button" onClick={() => void invite()}>
+            {copied ? "Link copied" : "Copy invite link"}
+          </button>
+          {host ? (
+            <button type="button" class="primary" onClick={() => send({ type: "start" })}>
+              Start the match
+            </button>
+          ) : (
+            <p>The host starts the match</p>
+          )}
+        </div>
       </header>
 
       <ul class="heroes" aria-label="Heroes">
@@ -94,18 +79,17 @@ export function Lobby({ code, name, onLeave }: { code: string; name: string; onL
               type="radio"
               name="board"
               checked={view.board === id}
+              disabled={!PLAYABLE_BOARDS.includes(id)}
               onChange={() => send({ type: "pickBoard", board: id })}
             />
             <img src={`/boards/${id}.webp`} alt="" />
-            <span>{NAMES.boards[id].name}</span>
+            <span>
+              {NAMES.boards[id].name}
+              {!PLAYABLE_BOARDS.includes(id) && <small>Coming soon</small>}
+            </span>
           </label>
         ))}
       </fieldset>
-      {status.value === "connecting" && (
-        <p class="offline" role="status">
-          Connection lost. Reconnecting.
-        </p>
-      )}
     </main>
   );
 }

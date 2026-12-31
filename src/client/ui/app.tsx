@@ -2,7 +2,7 @@ import { signal } from "@preact/signals";
 import { isRoomCode } from "../../shared/protocol.ts";
 import { read } from "../storage.ts";
 import { Home } from "./home.tsx";
-import { Lobby } from "./lobby.tsx";
+import { Room } from "./room.tsx";
 
 const codeInUrl = (): string | null => {
   const code = /^\/r\/([^/]+)$/.exec(location.pathname)?.[1]?.toUpperCase();
@@ -31,5 +31,5 @@ export function App() {
       />
     );
   }
-  return <Lobby key={code.value} code={code.value} name={name.value} onLeave={() => open(null)} />;
+  return <Room key={code.value} code={code.value} name={name.value} onLeave={() => open(null)} />;
 }

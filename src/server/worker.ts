@@ -1,13 +1,9 @@
-import { ROOM_CODE_LENGTH, ROOM_CODE_LETTERS, isRoomCode, type CreatedRoom } from "../shared/protocol.ts";
+import { isRoomCode, type CreatedRoom } from "../shared/protocol.ts";
+import { createRoom } from "./create-room.ts";
 
 export { Room } from "./room.ts";
 
 const error = (status: number, message: string): Response => Response.json({ error: message }, { status });
-
-function randomCode(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(ROOM_CODE_LENGTH));
-  return Array.from(bytes, (b) => ROOM_CODE_LETTERS[b % ROOM_CODE_LETTERS.length]).join("");
-}
 
 /**
  * POST /api/rooms               create a room
@@ -21,13 +17,9 @@ export default {
 
     if (code === undefined) {
       if (request.method !== "POST") return error(405, "Use POST to create a room");
-      for (let i = 0; i < 5; i++) {
-        const fresh = randomCode();
-        if (await ctx.exports.Room.getByName(fresh).create(fresh)) {
-          return Response.json({ code: fresh } satisfies CreatedRoom, { status: 201 });
-        }
-      }
-      return error(503, "No free room code, try again");
+      const fresh = await createRoom((name) => ctx.exports.Room.getByName(name).create(name));
+      if (fresh === null) return error(503, "Could not create a room, try again");
+      return Response.json({ code: fresh } satisfies CreatedRoom, { status: 201 });
     }
 
     if (request.method !== "GET") return error(405, "Use GET");

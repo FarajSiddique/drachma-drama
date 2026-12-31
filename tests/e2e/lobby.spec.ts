@@ -42,9 +42,10 @@ test("four friends join a room, and one drops out and returns", async ({ browser
     }
   }
 
-  await expect(ben.getByRole("radio", { name: sea })).toBeDisabled();
-  await ada.getByText(sea).last().click();
-  await expect(ben.getByRole("radio", { name: sea })).toBeChecked();
+  // only one board is built, and only the host can start
+  await expect(ada.getByRole("radio", { name: sea })).toBeDisabled();
+  await expect(ada.getByRole("button", { name: "Start the match" })).toBeVisible();
+  await expect(ben.getByRole("button", { name: "Start the match" })).toBeHidden();
   await ada.screenshot({ path: info.outputPath("2-full-lobby.png") });
 
   await dev.close();

@@ -13,7 +13,7 @@
     "fix": "oxlint --fix; prettier --write .",
     "check": "cf workers types && prettier --check . && npm run lint && npm run types",
     "lint": "oxlint --deny-warnings && ast-grep scan --error=unused-suppression",
-    "types": "tsc -p src/shared && tsc -p src/server && tsc -p src/client && tsc -p tests && tsc -p tests/e2e && tsc -p lint/canary && tsc -p .",
+    "types": "tsc -p src/shared && tsc -p src/server && tsc -p src/client && tsc -p tests && tsc -p tests/client && tsc -p tests/e2e && tsc -p lint/canary && tsc -p .",
     "test": "ast-grep test --skip-snapshot-tests && vitest run",
     "sim": "node tests/sim.ts",
     "e2e": "playwright test",
