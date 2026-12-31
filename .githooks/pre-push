@@ -1,13 +1,14 @@
 #!/bin/sh
 # Tests that only pass on a fast computer fail on GitHub's. A push that changes the room tests runs them slowed down.
+# Like the commit hook, it runs the files that are checked out here. GitHub tests the commits themselves.
 changed=""
 while read -r _ new _ old; do
   case "$new" in *[!0]*) ;; *) continue ;; esac # deletes a branch
   git cat-file -e "$old^{commit}" 2>/dev/null || old=$(git merge-base "$new" origin/main)
-  changed="$changed
-$(git diff --name-only "$old" "$new")"
+  # when there is nothing to compare with, this fails too, and the tests run
+  git diff --quiet --no-renames "$old" "$new" -- tests/server/ || changed=yes
 done
-echo "$changed" | grep -q "^tests/server/" || exit 0
+[ -z "$changed" ] && exit 0
 npm run test:slow || {
   echo "Push stopped. A room test fails on a slow computer. Time a wait from before it can begin, not from when a message arrives. To see it again: npm run test:slow"
   exit 1
