@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { applyEvent, type MatchEvent } from "../../../shared/board/events.ts";
 import type { MatchState } from "../../../shared/board/match.ts";
+import type { Board } from "../../board/board.ts";
 import type { ViewName } from "../../board/camera.ts";
 import type { Covered } from "../../board/fit.ts";
 import { BoardView } from "../../board/view.tsx";
@@ -11,19 +12,29 @@ interface Props {
   match: MatchState;
   playing: { event: MatchEvent; ms: number } | null;
   view: ViewName;
+  /** Something else is drawn in its place, such as a minigame. */
+  hidden: boolean;
+  onBoard: (board: Board | null) => void;
 }
 
 /** The board behind everything else, and what the mouse is over. */
-export function MatchBoard({ match, playing, view }: Props) {
+export function MatchBoard({ match, playing, view, hidden, onBoard }: Props) {
   const freeRef = useRef<HTMLDivElement>(null);
   const covered = useCovered(freeRef);
   const [space, setSpace] = useState<number | null>(null);
   const [{ x, y }, setMouse] = useState({ x: 0, y: 0 });
   return (
     <div class="behind" onPointerMove={(e) => setMouse({ x: e.clientX, y: e.clientY })}>
-      <BoardView match={useWalk(match, playing)} you={mySeat.value} view={view} covered={covered} onHover={setSpace} />
+      <BoardView
+        match={useWalk(match, playing)}
+        you={mySeat.value}
+        view={view}
+        covered={covered}
+        onHover={setSpace}
+        onBoard={onBoard}
+      />
       <div ref={freeRef} class="free" />
-      {space !== null && <SpaceTip match={match} space={space} x={x} y={y} />}
+      {space !== null && !hidden && <SpaceTip match={match} space={space} x={x} y={y} />}
     </div>
   );
 }

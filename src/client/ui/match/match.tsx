@@ -4,12 +4,15 @@ import { ECONOMY } from "../../../shared/board/economy.ts";
 import { actor, type MatchState } from "../../../shared/board/match.ts";
 import { HEROES, type Seat } from "../../../shared/heroes.ts";
 import type { RoomView } from "../../../shared/protocol.ts";
+import type { Board } from "../../board/board.ts";
 import type { ViewName } from "../../board/camera.ts";
 import { cardFor, type Card } from "../../match/cards.ts";
 import { isMe, nameOf, possessive, who, whom } from "../../match/people.ts";
 import { feed, open, pick, stage } from "../../match/playback.ts";
 import { act, send } from "../../net/connection.ts";
 import { mySeat } from "../../net/room.ts";
+import { useArena } from "../hound/arena.ts";
+import { HoundRound, roundIsOn } from "../hound/hound.tsx";
 import { Ask } from "./ask.tsx";
 import { MatchBoard } from "./board.tsx";
 import { ChoiceCard } from "./choice-card.tsx";
@@ -44,14 +47,44 @@ function choosing(match: MatchState, view: RoomView): Choosing | null {
 export function Match({ match, view, onLeave }: { match: MatchState; view: RoomView; onLeave: () => void }) {
   const { phase } = match;
   const [camera, setCamera] = useState<ViewName>("close");
-  const choice = choosing(match, view);
   const host = view.host === mySeat.value;
   const standings = phase.kind === "over" && open.value ? phase.standings : null;
+  const [board, setBoard] = useState<Board | null>(null);
+  const inArena = phase.kind === "minigame" && roundIsOn.value;
+  const drawn = useArena(board, inArena);
 
   return (
-    <main class="match">
+    <main class={inArena ? "match in-arena" : "match"}>
       <h1 class="sr-only">Room {view.code}</h1>
-      <MatchBoard match={match} playing={stage.value} view={camera} />
+      <MatchBoard match={match} playing={stage.value} view={camera} hidden={inArena} onBoard={setBoard} />
+      <Menu
+        host={host && !standings}
+        camera={inArena ? null : camera}
+        onCamera={setCamera}
+        onEnd={toLobby}
+        onLeave={onLeave}
+      />
+      {inArena ? (
+        <HoundRound match={match} view={view} playing={stage.value} drawn={drawn} />
+      ) : (
+        <Turn {...{ match, view, standings }} onLobby={host ? toLobby : null} />
+      )}
+    </main>
+  );
+}
+
+interface TurnProps {
+  match: MatchState;
+  view: RoomView;
+  /** Everyone from first place to last, once the match is over. */
+  standings: readonly Seat[] | null;
+  onLobby: (() => void) | null;
+}
+/** Everything around the board: who is playing, what is happening, and the choice to make. */
+function Turn({ match, view, standings, onLobby }: TurnProps) {
+  const choice = choosing(match, view);
+  return (
+    <>
       <Players
         match={match}
         view={view}
@@ -64,15 +97,14 @@ export function Match({ match, view, onLeave }: { match: MatchState; view: RoomV
         </p>
         <h2 aria-live="polite">{banner(match, choice?.card ?? null)}</h2>
       </header>
-      <Menu host={host && !standings} camera={camera} onCamera={setCamera} onEnd={toLobby} onLeave={onLeave} />
       <Feed />
       {standings ? (
-        <Results match={match} standings={standings} onLobby={host ? toLobby : null} />
+        <Results match={match} standings={standings} onLobby={onLobby} />
       ) : (
         <Spotlight event={stage.value?.event ?? null} match={match} />
       )}
       {choice && <Answer choice={choice} match={match} />}
-    </main>
+    </>
   );
 }
 
@@ -126,7 +158,8 @@ const unfocused = (e: MouseEvent): void => e.preventDefault();
 
 interface MenuProps {
   host: boolean;
-  camera: ViewName;
+  /** Null where there is only one view. */
+  camera: ViewName | null;
   onCamera: (camera: ViewName) => void;
   onEnd: () => void;
   onLeave: () => void;
@@ -136,14 +169,16 @@ function Menu({ host, camera, onCamera, onEnd, onLeave }: MenuProps) {
   const close = (): void => setAsking(null);
   return (
     <nav class="menu" aria-label="Match">
-      <button
-        type="button"
-        onMouseDown={unfocused}
-        aria-pressed={camera === "whole"}
-        onClick={() => onCamera(camera === "whole" ? "close" : "whole")}
-      >
-        Whole board
-      </button>
+      {camera && (
+        <button
+          type="button"
+          onMouseDown={unfocused}
+          aria-pressed={camera === "whole"}
+          onClick={() => onCamera(camera === "whole" ? "close" : "whole")}
+        >
+          Whole board
+        </button>
+      )}
       {host && (
         <button type="button" onMouseDown={unfocused} onClick={() => setAsking("end")}>
           End match

@@ -60,9 +60,9 @@ export type ServerMessage =
 
 /** A minigame round as it is now. Times are milliseconds from now. */
 export type RoundView =
-  /** Starts once everyone here is ready, or when the time is up. */
-  | { kind: "ready"; ready: readonly Seat[]; startsIn: number }
-  /** Everyone is in place, and nothing moves yet. */
+  /** Everyone is in place. The countdown starts once everyone here is ready, or when the time is up. */
+  | { kind: "ready"; state: HoundState; ready: readonly Seat[]; startsIn: number }
+  /** Nothing moves yet. */
   | { kind: "countdown"; state: HoundState; startsIn: number }
   /** About 30 times a second. `events` are from every tick since the one before. */
   | {
@@ -71,6 +71,11 @@ export type RoundView =
       events: readonly HoundEvent[];
       /** By seat, the `seq` of the last input the room used, or 0. */
       used: readonly number[];
+      /**
+       * By seat, how many ticks the room has played since then with nothing new from that player. When their inputs
+       * arrive, that many count as one with the next.
+       */
+      silent: readonly number[];
     }
   /** Sent once, just before the match moves on. From first place to last. */
   | { kind: "over"; places: readonly HoundPlace[] };

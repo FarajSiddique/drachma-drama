@@ -3,6 +3,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { calm } from "./calm.ts";
 import { isKept } from "./kept.ts";
 import { isMesh, isSkinned, isTexture } from "./kinds.ts";
 import { FX, applyLook, type Look } from "./look.ts";
@@ -27,6 +28,9 @@ export class Stage {
   private readonly composer: EffectComposer;
   private readonly lines = new LinesPass();
   private readonly bloom: UnrealBloomPass;
+  private readonly grade = new GradePass();
+  private shaking = 0;
+  private last = 0;
   private readonly normals = new T.WebGLRenderTarget(16, 9, {
     type: T.HalfFloatType,
     minFilter: T.NearestFilter,
@@ -44,7 +48,7 @@ export class Stage {
 
     this.bloom = new UnrealBloomPass(new T.Vector2(16, 9), look.bloom, 0.4, 1.25);
     this.composer = new EffectComposer(renderer, new T.WebGLRenderTarget(16, 9, { type: T.HalfFloatType, samples: 4 }));
-    const passes = [new RenderPass(this.scene, this.camera), this.lines, this.bloom, new OutputPass(), new GradePass()];
+    const passes = [new RenderPass(this.scene, this.camera), this.lines, this.bloom, new OutputPass(), this.grade];
     for (const pass of passes) this.composer.addPass(pass);
   }
 
@@ -62,10 +66,41 @@ export class Stage {
     this.bloom.enabled = glow;
   }
 
+  /** Builds the shaders of everything in the scene, also what is hidden, so nothing stutters when it first shows. */
+  warmUp(): void {
+    // they depend on what is drawn into, and that is never the page itself
+    this.renderer.setRenderTarget(this.composer.renderTarget1);
+    this.renderer.compile(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
+  }
+
+  /** Shakes the picture for a moment: 0.4 is a nudge, 1.2 is a hard hit. Never with reduced motion. */
+  shake(strength: number): void {
+    if (!calm.matches) this.shaking = Math.max(this.shaking, strength);
+  }
+
+  /** Tints the whole picture for a moment, from 0 to 1. Never with reduced motion. */
+  flash(color: string, strength: number): void {
+    const { r, g, b } = new T.Color(color);
+    if (!calm.matches) this.grade.flash.value.set(r, g, b, strength);
+  }
+
   render(time: number): void {
+    const dt = Math.min(0.05, time - this.last);
+    this.last = time;
+    this.shaking = Math.max(0, this.shaking - dt * 2.6);
+    const { value: flash } = this.grade.flash;
+    flash.w = Math.max(0, flash.w - dt * 3.2);
+
+    const { position } = this.camera;
+    const { x, y } = position;
+    position.x += (Math.random() - 0.5) * this.shaking * 0.7;
+    position.y += (Math.random() - 0.5) * this.shaking * 0.7;
     applyLook(this.look, this.normals.width, this.normals.height, time);
     this.renderNormals();
     this.composer.render();
+    position.x = x;
+    position.y = y;
   }
 
   private renderNormals(): void {
