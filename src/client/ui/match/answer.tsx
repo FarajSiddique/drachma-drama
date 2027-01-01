@@ -41,11 +41,7 @@ const NOTHING = { spaces: [], money: 0 };
 export function Answer({ choice, match, view }: { choice: Choosing; match: MatchState; view: RoomView }) {
   const { seat, mine, card, closesAt } = choice;
   const { phase } = match;
-  const [draft, setDraft] = useState<Trade | null>(null);
-  const build = (trade: Trade | null): void => {
-    setDraft(trade);
-    setBuilding(trade !== null);
-  };
+  const [draft, build] = useDraft();
   const [partner] = partners(match, view, seat);
   const mayOffer = phase.kind === "roll" && !phase.offered && partner !== undefined;
   const startOffer = (): void => {
@@ -90,6 +86,17 @@ export function Answer({ choice, match, view }: { choice: Choosing; match: Match
   return (
     <ChoiceCard {...{ card, match, seat, picked, closesAt }} key={`${match.round} ${match.phase.kind}`} onPick={act} />
   );
+}
+
+/** The trade being built. After a lost connection this can be a later choice than the one it was for, which drops it. */
+function useDraft(): [Trade | null, (trade: Trade | null) => void] {
+  const step = open.value?.step;
+  const [draft, setDraft] = useState<{ step: number | undefined; trade: Trade } | null>(null);
+  const build = (trade: Trade | null): void => {
+    setDraft(trade && { step, trade });
+    setBuilding(trade !== null);
+  };
+  return [draft && draft.step === step ? draft.trade : null, build];
 }
 
 /** Space rolls, and a number picks that option. `others` are keys that do something besides answering. */

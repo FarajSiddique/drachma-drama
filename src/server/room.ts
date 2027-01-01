@@ -135,7 +135,7 @@ export class Room extends DurableObject {
     const host = room.host !== null && this.isHere(room.host) ? room.host : seat;
     socket.serializeAttachment(seat);
     const now = Date.now();
-    const playing = room.playing && this.resumed(room.playing, now);
+    const playing = room.playing && this.resumed(withoutDraft(room.playing, seat), now);
     const saved = this.refresh({ ...room, host, playing, players: room.players.with(seat, player) }, now);
     send(socket, { type: "seated", seat, token: player.token });
     this.broadcastRoom();
@@ -279,9 +279,7 @@ export class Room extends DurableObject {
   private left(room: Saved, seat: Seat): void {
     const next = SEATS.find((s) => this.isHere(s));
     const host = room.host === seat ? (next ?? seat) : room.host;
-    // The trade they were building is gone with their page.
-    const building = room.playing?.building === true && actor(room.playing.match) !== seat;
-    const playing = room.playing && { ...room.playing, building };
+    const playing = room.playing && withoutDraft(room.playing, seat);
     this.refresh({ ...room, host, playing }, Date.now());
     this.broadcastRoom();
     this.round?.left();
@@ -319,6 +317,10 @@ export class Room extends DurableObject {
     for (const seat of SEATS) this.socketOf(seat)?.send(text);
   }
 }
+
+/** The trade this player was building is gone with their page. */
+const withoutDraft = (playing: Playing, seat: Seat): Playing =>
+  actor(playing.match) === seat ? { ...playing, building: false } : playing;
 
 function moment(playing: Playing, now: number): Moment {
   const { match, step, opensAt } = playing;
