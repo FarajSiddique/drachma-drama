@@ -28,6 +28,8 @@ Not worth a rule until it happens again.
 | Inputs that arrived late queued up, so that player stayed a tick behind. Only real Cloudflare showed it | Step 5, room rounds |
 | The room read the clock twice for one message, so a returning player got slightly under 45 seconds      | Step 5, room rounds |
 | A bulk rename changed a word in a message players see                                                   | The 3D board, PR #5 |
+| With reduced motion, numbers never went away, because the end of their CSS animation removed them       | Board, PR #8        |
+| Dice and words went off the edge of the whole-board view                                                | Board, PR #8        |
 | A browser test waited on a round that a slow computer had already ended. `test:slow` cannot catch it    | Step 6, PR #7       |
 | A lint fix broke `npm run sim`, and no check runs it                                                    | Trading, PR #10     |
 | One card's styles lost to the match screen's, which only looking at it showed                           | Trading, PR #10     |

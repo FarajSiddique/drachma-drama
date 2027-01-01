@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { MatchState } from "../../shared/board/match.ts";
 import type { Seat } from "../../shared/heroes.ts";
 import { NAMES } from "../../shared/names.ts";
+import type { Playing } from "../match/playback.ts";
 import { loadModels, progress, retry } from "../scene/loading.ts";
 import type { Board } from "./board.ts";
 import type { ViewName } from "./camera.ts";
@@ -26,6 +27,8 @@ function draws3d(): boolean {
 
 interface Props {
   match: MatchState;
+  /** What is happening to it right now. */
+  playing?: Playing | null;
   /** The seat on this screen, or null for someone watching. */
   you: Seat | null;
   view: ViewName;
@@ -33,13 +36,15 @@ interface Props {
   covered: Covered;
   /** A space number, or null when the pointer is on none. */
   onHover?: (space: number | null) => void;
-  /** Hands over the board for animating. Null when it is gone again. */
+  /** Hands over the board once it draws. Null when it is gone again. */
   onBoard?: (board: Board | null) => void;
+  /** Whether there is a picture. False while the graphics card has stopped, though the board is still there. */
+  onDraws?: (draws: boolean) => void;
 }
 type Status = "loading" | "ready" | "failed" | "unsupported" | "lost";
 
 /** The board, filling its parent. Until it is ready it shows a still picture and how far the download is. */
-export function BoardView({ match, you, view, covered, onHover, onBoard }: Props) {
+export function BoardView({ match, playing = null, you, view, covered, onHover, onBoard, onDraws }: Props) {
   const parentRef = useRef<HTMLDivElement>(null);
   const latestRef = useRef({ match, onHover, onBoard });
   useLayoutEffect(() => {
@@ -80,7 +85,8 @@ export function BoardView({ match, you, view, covered, onHover, onBoard }: Props
     };
   }, [you]);
 
-  useEffect(() => board?.show(match), [board, match]);
+  useEffect(() => onDraws?.(status === "ready"), [status, onDraws]);
+  useEffect(() => board?.show(match, playing), [board, match, playing]);
   useEffect(() => board?.look(view, covered), [board, view, covered]);
 
   return (

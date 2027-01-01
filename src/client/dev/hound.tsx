@@ -12,12 +12,13 @@ import { effect } from "@preact/signals";
 import { render } from "preact";
 import { useState } from "preact/hooks";
 import { SEATS } from "../../shared/heroes.ts";
-import type { MatchEvent } from "../../shared/board/events.ts";
+import { eventMs } from "../../shared/board/pace.ts";
 import type { PlayerView, RoomView } from "../../shared/protocol.ts";
 import type { Board } from "../board/board.ts";
 import { BoardView } from "../board/view.tsx";
 import { Arena } from "../hound/arena.ts";
 import { who } from "../match/people.ts";
+import type { Playing } from "../match/playback.ts";
 import { mySeat, room, round, status } from "../net/room.ts";
 import { HoundRound } from "../ui/hound/hound.tsx";
 import { Practice } from "./practice.ts";
@@ -64,7 +65,7 @@ function chance(): () => number {
 }
 
 function Page() {
-  const [ended, setEnded] = useState<{ event: MatchEvent; ms: number } | null>(null);
+  const [ended, setEnded] = useState<Playing | null>(null);
   const begin = (board: Board | null): void => {
     if (!board) return;
     const practice = new Practice(you, { random: chance(), lag: lagAt });
@@ -85,7 +86,8 @@ function Page() {
         round.value = item;
         if (item.kind !== "over") continue;
         clearInterval(timer);
-        setEnded({ event: { kind: "minigameEnded", id: "hound", ranking: item.places.map((p) => p.seat) }, ms: 7000 });
+        const event = { kind: "minigameEnded", id: "hound", ranking: item.places.map((p) => p.seat) } as const;
+        setEnded({ event, startedAt: performance.now(), ms: eventMs(event) });
       }
     }, 4);
   };

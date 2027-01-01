@@ -127,10 +127,14 @@ test("a player moves their own hero, and is told which input was used", async ()
   await begin(clients);
   const from = me(last(ada, "playing")!.state, ada).x;
   const stop = hold(ada, from > 0 ? -1 : 1);
-  await until(() => expect(last(ben, "playing")!.used[0]).toBeGreaterThan(10));
+  await until(() => {
+    const { used, state } = last(ben, "playing")!;
+    expect(used[0]).toBeGreaterThan(10);
+    // after a stall one tick uses several inputs, so the hero can still be on the way
+    expect(Math.abs(me(state, ada).x - from)).toBeGreaterThan(1);
+  });
   stop();
   const { state } = last(ben, "playing")!;
-  expect(Math.abs(me(state, ada).x - from)).toBeGreaterThan(1);
   expect(me(state, ada).heading).toEqual({ x: from > 0 ? -1 : 1, y: 0 });
 });
 

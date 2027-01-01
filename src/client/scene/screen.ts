@@ -1,7 +1,10 @@
 import * as T from "three";
+import { calm } from "./calm.ts";
 import { releaseKept } from "./kept.ts";
+import { sweep } from "./post.ts";
 import { QualityControl } from "./quality.ts";
 import type { Stage } from "./stage.ts";
+import { Sweep, type SweepTimes } from "./sweep.ts";
 
 /** A scene the screen can show: the board, or a minigame. */
 export interface View {
@@ -26,6 +29,7 @@ export class Screen {
   private readonly sizes: ResizeObserver;
   private view: View | null = null;
   private last = 0;
+  private fire: Sweep | null = null;
 
   /** Throws when the browser cannot draw 3D. */
   constructor(parent: HTMLElement) {
@@ -45,9 +49,24 @@ export class Screen {
     if (view === this.view) return;
     this.view?.shown?.(false);
     this.view = view;
+    this.fire?.open(performance.now());
     this.control.settle();
     this.fit();
     view.shown?.(true);
+  }
+
+  /** Fire sweeps over whatever is on screen. Change views while it covers everything, and nobody sees the cut. */
+  sweep(times: SweepTimes): void {
+    this.fire = new Sweep(times);
+  }
+  /** Whether any of the fire shows right now. */
+  get burning(): boolean {
+    const amount = this.fire?.amount(performance.now()) ?? 0;
+    return amount > 0 && amount < 2;
+  }
+  /** Calls it off, unless it already covers the screen and has to open again. */
+  stopSweep(): void {
+    if (this.fire && performance.now() < this.fire.coversAt) this.fire = null;
   }
 
   dispose(): void {
@@ -81,6 +100,7 @@ export class Screen {
     if (this.control.frame(elapsed)) this.fit();
     // after a long pause, carry on from where things were
     this.view.frame(Math.min(0.05, elapsed / 1000), now / 1000);
+    sweep.value.set(this.fire?.amount(now) ?? 0, calm.matches ? 1 : 0);
     this.view.stage.render(now / 1000);
   }
 }

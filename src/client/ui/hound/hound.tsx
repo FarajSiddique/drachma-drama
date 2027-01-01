@@ -1,22 +1,22 @@
 import { computed } from "@preact/signals";
 import { useEffect, useState } from "preact/hooks";
-import type { MatchEvent } from "../../../shared/board/events.ts";
 import type { MatchState } from "../../../shared/board/match.ts";
 import { HEROES, SEATS } from "../../../shared/heroes.ts";
 import { HOUND } from "../../../shared/minigames/hound/tuning.ts";
 import { TICK_RATE } from "../../../shared/minigames/minigame.ts";
 import type { RoomView } from "../../../shared/protocol.ts";
 import { isMe, who } from "../../match/people.ts";
+import { stage, type Playing } from "../../match/playback.ts";
 import { round, status } from "../../net/room.ts";
 import { Face } from "../match/icon.tsx";
 import { tag } from "../match/players.tsx";
 import "./hound.css";
 import { HoundResults } from "./results.tsx";
 import { Ready } from "./ready.tsx";
-import { heartsOf, ordinal, placeOf } from "./standing.ts";
+import { heartsOf, inArena, ordinal, placeOf } from "./standing.ts";
 
 /** A round arrives 30 times a second. Each of these only changes when what it shows does. */
-export const roundIsOn = computed(() => round.value !== null);
+export const roundIsOn = computed(() => inArena(round.value, stage.value));
 const kind = computed(() => round.value?.kind ?? null);
 const secondsLeft = computed(() => {
   const now = round.value;
@@ -34,7 +34,7 @@ type Standing = (typeof standing)[number];
 interface Props {
   match: MatchState;
   view: RoomView;
-  playing: { event: MatchEvent; ms: number } | null;
+  playing: Playing | null;
   /** False while the arena loads, and in a browser that cannot draw it. */
   drawn: boolean;
 }
@@ -66,7 +66,7 @@ export function HoundRound({ match, view, playing, drawn }: Props) {
       {now === "countdown" && <Countdown />}
       {justBegun.value && <p class="count fight">Fight</p>}
       {now === "playing" && <Notice drawn={drawn} />}
-      {playing?.event.kind === "minigameEnded" && <HoundResults match={match} ms={playing.ms} />}
+      {playing?.event.kind === "minigameEnded" && <HoundResults match={match} playing={playing} />}
     </>
   );
 }

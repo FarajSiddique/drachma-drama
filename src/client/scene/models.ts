@@ -127,8 +127,12 @@ export interface Placing {
   rot?: V3;
   scale?: V3 | number;
 }
-/** A copy of a prop, scaled, turned, then moved. */
-export function solid(name: string, paint: Paint, { at = [0, 0, 0], rot = [0, 0, 0], scale = 1 }: Placing = {}): Part {
+/** A copy of a prop, scaled, turned, then moved. Null keeps the colors it was sculpted with. */
+export function solid(
+  name: string,
+  paint: Paint | null,
+  { at = [0, 0, 0], rot = [0, 0, 0], scale = 1 }: Placing = {},
+): Part {
   const prop = props.get(name);
   if (!prop) throw new Error(`No prop called ${name}`);
   const size = typeof scale === "number" ? ([scale, scale, scale] as const) : scale;
@@ -137,6 +141,7 @@ export function solid(name: string, paint: Paint, { at = [0, 0, 0], rot = [0, 0,
     new T.Quaternion().setFromEuler(new T.Euler(...rot)),
     new T.Vector3(...size),
   );
-  const geo = prop.geo.clone().setAttribute("color", tint(prop.geo.getAttribute("color"), paint));
+  const geo = prop.geo.clone();
+  if (paint) geo.setAttribute("color", tint(prop.geo.getAttribute("color"), paint));
   return { geo: geo.applyMatrix4(m), hull: prop.hull.clone().applyMatrix4(m) };
 }

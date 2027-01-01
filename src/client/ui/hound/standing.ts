@@ -1,6 +1,16 @@
 import type { Seat } from "../../../shared/heroes.ts";
 import { HOUND } from "../../../shared/minigames/hound/tuning.ts";
 import type { RoundView } from "../../../shared/protocol.ts";
+import type { Playing } from "../../match/playback.ts";
+
+/**
+ * Whether the arena takes the board's place. It leaves when its results have been shown, before the match moves on,
+ * because the prizes that follow land on the heroes on the board.
+ */
+export function inArena(round: RoundView | null, playing: Playing | null): boolean {
+  if (!round) return false;
+  return round.kind !== "over" || !playing || playing.event.kind === "minigameEnded";
+}
 
 export function heartsOf(round: RoundView | null, seat: Seat): number {
   if (!round) return HOUND.hearts;
