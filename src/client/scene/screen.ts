@@ -1,10 +1,10 @@
 import * as T from "three";
 import { calm } from "./calm.ts";
 import { releaseKept } from "./kept.ts";
-import { clamp } from "./math.ts";
 import { sweep } from "./post.ts";
 import { QualityControl } from "./quality.ts";
 import type { Stage } from "./stage.ts";
+import { Sweep, type SweepTimes } from "./sweep.ts";
 
 /** A scene the screen can show: the board, or a minigame. */
 export interface View {
@@ -14,13 +14,6 @@ export interface View {
   resize?(width: number, height: number): void;
   /** Called when it comes on screen, and when something else replaces it. */
   shown?(on: boolean): void;
-}
-
-interface Sweep {
-  /** When it hides everything, on the clock of `performance.now()`. */
-  coversAt: number;
-  /** Milliseconds from its first flame until then, and again until it has gone. */
-  half: number;
 }
 
 const MAX_WIDTH = 1920;
@@ -56,18 +49,20 @@ export class Screen {
     if (view === this.view) return;
     this.view?.shown?.(false);
     this.view = view;
+    this.fire?.open(performance.now());
     this.control.settle();
     this.fit();
     view.shown?.(true);
   }
 
-  /** Fire sweeps over whatever is on screen. Change views at `coversAt`, and nobody sees the cut. */
-  sweep(fire: Sweep): void {
-    this.fire = fire;
+  /** Fire sweeps over whatever is on screen. Change views while it covers everything, and nobody sees the cut. */
+  sweep(times: SweepTimes): void {
+    this.fire = new Sweep(times);
   }
   /** Whether any of the fire shows right now. */
   get burning(): boolean {
-    return this.fire !== null && Math.abs(performance.now() - this.fire.coversAt) < this.fire.half;
+    const amount = this.fire?.amount(performance.now()) ?? 0;
+    return amount > 0 && amount < 2;
   }
   /** Calls it off, unless it already covers the screen and has to open again. */
   stopSweep(): void {
@@ -105,10 +100,7 @@ export class Screen {
     if (this.control.frame(elapsed)) this.fit();
     // after a long pause, carry on from where things were
     this.view.frame(Math.min(0.05, elapsed / 1000), now / 1000);
-    sweep.value.set(
-      this.fire ? 1 + clamp((now - this.fire.coversAt) / this.fire.half, -1, 1) : 0,
-      calm.matches ? 1 : 0,
-    );
+    sweep.value.set(this.fire?.amount(now) ?? 0, calm.matches ? 1 : 0);
     this.view.stage.render(now / 1000);
   }
 }

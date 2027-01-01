@@ -24,6 +24,8 @@ import { Words } from "./words.ts";
 function sweeps({ event }: Playing): boolean {
   return event.kind === "minigameEnded" || (event.kind === "waiting" && event.phase.kind === "minigame");
 }
+/** The arena opens with the room's first message about the round, which can be late. */
+const ARENA_WAIT = 1500;
 /** The very first choice of a match, before anyone has moved. */
 const isNew = ({ round, turn, starter, phase, players }: MatchState): boolean =>
   round === 1 && turn === starter && phase.kind === "roll" && players.every((p) => p.at === 0);
@@ -91,9 +93,11 @@ export class Board implements View {
     this.portraits.setShades(match.shades);
     this.camera.follow = this.cast.hero(lead(match)).root;
     this.director.play(playing, match);
-    if (playing && sweeps(playing)) {
+    // a screen that is skipping to the present has nothing to hide
+    if (playing && playing.ms > 0 && sweeps(playing)) {
       const { event, startedAt, ms } = playing;
-      this.screen.sweep({ coversAt: startedAt + ms, half: (PACE.sweep / 2) * (ms / eventMs(event)) });
+      const waits = event.kind === "waiting" ? ARENA_WAIT : 0;
+      this.screen.sweep({ coversAt: startedAt + ms, half: (PACE.sweep / 2) * (ms / eventMs(event)), waits });
     } else this.screen.stopSweep();
   }
 
