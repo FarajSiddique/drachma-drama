@@ -15,6 +15,7 @@ Mistakes made while building this, and what stops each one now. The `retro` skil
 | Browser tests could run against another branch, because every checkout shared port 5190 and reused any server on it | Steps 2 and 3, PRs #4 and #5                      | Each worktree has its own port (`ports.ts`), and tests never reuse a server           |
 | The close camera hid the hero, first behind the hound, then behind a shrine                                         | The 3D board, PR #5                               | `tests/client/in-sight.test.ts`                                                       |
 | Room tests assumed a fast computer: they timed a wait from when a message about it arrived                          | Steps 5 and 6, PRs #5 and #7                      | `npm run test:slow`, which runs before a push that changes them                       |
+| The arena's style for its 3-2-1 had the same name as the final count, which became too large to read                | Merging the arena into the board, PR #8           | `tests/shared/styles.test.ts`                                                         |
 
 ## Seen once
 

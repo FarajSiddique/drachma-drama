@@ -4,7 +4,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     projects: [
-      { test: { name: "shared", include: ["tests/shared/**/*.test.ts"] } },
+      // without `css`, every stylesheet a test reads is empty
+      { test: { name: "shared", include: ["tests/shared/**/*.test.ts"], css: true } },
       { test: { name: "client", include: ["tests/client/**/*.test.ts"] } },
       { test: { name: "lint", include: ["lint/canary/canary.test.ts"] } },
       {
