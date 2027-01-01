@@ -42,6 +42,7 @@ export class Client {
       else if (message.type === "played") this.played.push(message);
       else if (message.type === "round") this.rounds.push(message.round);
       else [this.start, this.played] = [message, []];
+      if (SLOW) stall(announcedWait(message));
     });
     socket.addEventListener("close", (event) => {
       this.closed = event.code;
@@ -81,6 +82,7 @@ export class Client {
   }
 }
 
+const SLOW = Boolean(import.meta.env["SLOW"]);
 const realNow = Date.now.bind(Date);
 const realTimeout = globalThis.setTimeout.bind(globalThis);
 /** The room's clock read `game` when the real one read `real`, and runs `rate` times as fast since. */
@@ -99,6 +101,20 @@ export function controlTime(): void {
  */
 export function setSpeed(rate: number): void {
   clock = { real: realNow(), game: gameNow(), rate };
+}
+/** How long this message says the room will wait, in game time. */
+function announcedWait(message: ServerMessage): number {
+  if ("clock" in message) return message.clock.closesIn;
+  return message.type === "round" && "startsIn" in message.round ? message.round.startsIn : 0;
+}
+/**
+ * For `npm run test:slow`. By the time a test hears about a wait, some of it has passed. Losing a share of it,
+ * and not a fixed time, means a delay at the end never makes up for the one at the start.
+ */
+function stall(wait: number): void {
+  if (clock.rate === 1) return;
+  const until = realNow() + (wait * 0.15) / clock.rate;
+  while (realNow() < until);
 }
 /** Moves the clock forward. Timers already set still wait as long as they were going to. */
 export function jump(ms: number): void {
