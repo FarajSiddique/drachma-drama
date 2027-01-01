@@ -99,6 +99,54 @@ test("two friends and two bots play, watch each other, reload and end the match"
   expect(errors).toEqual([]);
 });
 
+test("a trade is offered, countered and accepted, while the offer is being watched", async ({ browser }, info) => {
+  test.setTimeout(400_000);
+  const errors: string[] = [];
+  const [ada, ben] = await startMatch(browser, errors);
+  const isUp = async (page: Page): Promise<boolean> => roll(page).isVisible();
+  // someone may have to sit through a bot's minigame first
+  await expect.poll(async () => (await isUp(ada)) || (await isUp(ben)), { timeout: 200_000 }).toBe(true);
+  const [from, to, fromName, toName] = (await isUp(ada)) ? [ada, ben, "Ada", "Ben"] : [ben, ada, "Ben", "Ada"];
+  const before = await money(from);
+
+  await from.keyboard.press("t");
+  const builder = from.getByRole("region", { name: "Offer a trade" });
+  await expect(to.getByText(`${fromName} is building an offer`)).toBeVisible();
+  await from.keyboard.press("Escape");
+  await expect(roll(from)).toBeVisible();
+  await from.getByRole("button", { name: /^Trade/ }).click();
+  await builder.getByRole("button", { name: `${toName} 400` }).click();
+  const mine = builder.getByRole("group", { name: "You give" });
+  await mine.getByRole("slider").fill("50");
+  await mine.getByRole("button", { name: "5 more" }).click();
+  await from.screenshot({ path: info.outputPath("1-offer.png") });
+  await builder.getByRole("button", { name: `Send to ${toName}` }).click();
+
+  const offer = to.getByRole("region", { name: "Trade" });
+  await expect(offer).toContainText(`${fromName} offers you a trade`);
+  await expect(from.getByRole("region", { name: "Trade" })).toContainText(`${toName} is deciding`);
+  await expect(from.getByRole("button", { name: "Accept" })).toBeHidden();
+  await offer.getByRole("button", { name: "Counter" }).click();
+  await to
+    .getByRole("group", { name: `${fromName} gives` })
+    .getByRole("slider")
+    .fill("70");
+  await to.getByRole("button", { name: `Send to ${fromName}` }).click();
+
+  await expect(from.getByRole("heading", { name: `${toName} counters your offer` })).toBeVisible();
+  await expect(from.getByRole("button", { name: "Counter" })).toBeHidden();
+  await from.getByRole("button", { name: "Accept" }).click();
+  await expect(to.getByRole("heading", { name: `${fromName} accepted` })).toBeVisible();
+  await expect(to.locator(".feed")).toContainText(`${fromName} paid you 70`);
+  await expect(roll(from)).toBeVisible();
+  await expect(from.getByRole("button", { name: /^Trade/ })).toBeDisabled();
+
+  const after = await money(from);
+  const mineAt = fromName === "Ada" ? 0 : 1;
+  expect(Number(after[mineAt])).toBe(Number(before[mineAt]) - 70);
+  expect(errors).toEqual([]);
+});
+
 test("the board can be seen whole, and Space still rolls after switching", async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 512, height: 320 });

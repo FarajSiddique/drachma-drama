@@ -73,6 +73,11 @@ export function send(message: ClientMessage): boolean {
   return true;
 }
 
+/** Tells the others that this player opened or closed the trade builder. */
+export function setBuilding(on: boolean): void {
+  if (open.value) send({ type: "building", step: open.value.step, on });
+}
+
 /** Answers the choice on this player's screen, and closes it. */
 export function act(action: Action): void {
   const choice = open.value;

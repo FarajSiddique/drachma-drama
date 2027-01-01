@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { tradingBot } from "../shared/board/bot-trade.ts";
 import { botAction } from "../shared/board/bot.ts";
 import { actor } from "../shared/board/match.ts";
 import { PACE, playedMs } from "../shared/board/pace.ts";
@@ -61,6 +62,7 @@ export class Room extends DurableObject {
         return { name: player.name, connected: this.isHere(seat), covered };
       }),
       playing: room.playing !== null,
+      building: room.playing?.building ? room.playing.step : null,
     };
   }
 
@@ -84,6 +86,7 @@ export class Room extends DurableObject {
     else if (message.type === "input") this.currentRound(room)?.press(seat, message);
     else if (message.type === "ready") this.currentRound(room)?.setReady(seat);
     else if (message.type === "act") this.act(socket, room, seat, message);
+    else if (message.type === "building") this.setBuilding(room, seat, message);
     else if (message.type === "leave") this.leave(socket, room, seat);
     else this.setUp(socket, room, seat, message);
   }
@@ -112,7 +115,8 @@ export class Room extends DurableObject {
 
     const { match } = playing;
     const seat = actor(match);
-    const action = botAction(match, Math.random);
+    const ownSeat = seat !== null && saved.players[seat] === null;
+    const action = ownSeat ? tradingBot(match, Math.random, this.traders(saved)) : botAction(match, Math.random);
     if (seat === null || action === null) this.startRound(saved, playing, now);
     else this.advance(saved, playing, play(match, seat, action, Math.random), { seat, action, by: move.by });
   }
@@ -220,7 +224,7 @@ export class Room extends DurableObject {
   private start(room: Saved): void {
     const now = Date.now();
     const match = createMatch(room.board, Math.random);
-    const playing = { match, step: 0, opensAt: now + PACE.start, retryAt: null, paused: false };
+    const playing = { match, step: 0, opensAt: now + PACE.start, retryAt: null, building: false, paused: false };
     const players = room.players.map((p) => p && { ...p, away: null });
     this.refresh({ ...room, players, playing }, now);
     this.broadcastRoom();
@@ -230,10 +234,23 @@ export class Room extends DurableObject {
   private act(socket: WebSocket, room: Saved, seat: Seat, { step, action }: Message<"act">): void {
     const { playing } = room;
     if (!playing || step !== playing.step) return;
-    const played = play(playing.match, seat, action, Math.random);
+    const gone = action.kind === "offer" && !this.traders(room).includes(action.to);
+    const played = gone ? null : play(playing.match, seat, action, Math.random);
     if (played) this.advance(room, playing, played, { seat, action, by: "player" });
     // Their screen offered something the rules refuse, so show them where the match really is.
     else send(socket, { type: "match", ...moment(playing, Date.now()) });
+  }
+
+  /** Who can be sent an offer: bots with a seat of their own, and players who are here to answer it. */
+  private traders(room: Saved): Seat[] {
+    return SEATS.filter((s) => !room.players[s] || this.isHere(s));
+  }
+
+  private setBuilding(room: Saved, seat: Seat, { step, on }: Message<"building">): void {
+    const { playing } = room;
+    if (!playing || step !== playing.step || actor(playing.match) !== seat || on === playing.building) return;
+    this.save({ ...room, playing: { ...playing, building: on } });
+    this.broadcastRoom();
   }
 
   /** Saves what happened, then tells everyone. The next choice opens once their screens have shown it. */
@@ -261,7 +278,11 @@ export class Room extends DurableObject {
 
   private left(room: Saved, seat: Seat): void {
     const next = SEATS.find((s) => this.isHere(s));
-    this.refresh({ ...room, host: room.host === seat ? (next ?? seat) : room.host }, Date.now());
+    const host = room.host === seat ? (next ?? seat) : room.host;
+    // The trade they were building is gone with their page.
+    const building = room.playing?.building === true && actor(room.playing.match) !== seat;
+    const playing = room.playing && { ...room.playing, building };
+    this.refresh({ ...room, host, playing }, Date.now());
     this.broadcastRoom();
     this.round?.left();
   }

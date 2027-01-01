@@ -11,7 +11,8 @@ import {
 } from "./match.ts";
 import { SPACE_COUNT, type Shrine } from "./spaces.ts";
 
-export type PaidFor = "gate" | "shrine" | "temple" | "toll" | "duel" | "thief" | "fate" | "boon" | "minigame" | "gift";
+export type PaidFor =
+  "gate" | "shrine" | "temple" | "toll" | "duel" | "thief" | "fate" | "boon" | "minigame" | "gift" | "trade";
 
 /**
  * Everything that can happen in a match, in the order it happens. A client plays these as animation, calling

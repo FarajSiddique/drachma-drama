@@ -1,0 +1,212 @@
+/* `:not(.results)` only makes these win over the general card in match.css. */
+.match section.card.trade:not(.results) {
+  width: 33em;
+  padding: 1.3em 1.6em 1.4em;
+}
+.match section.card.trade.watching:not(.results) {
+  width: 32em;
+}
+.match:has(.card.trade) .free {
+  right: 36em;
+}
+.trade :is(.rivals, .sides, .answers) {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 0.5em;
+  margin-top: 0.9em;
+}
+.trade .rivals .option {
+  gap: 0.5em;
+  padding: 0.35em 0.6em;
+}
+.trade .rivals .option:disabled {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.trade .rivals .face {
+  flex: none;
+  width: 2.1em;
+  height: 2.1em;
+}
+.trade .rivals b {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trade .sides {
+  gap: 1.1em;
+}
+.trade h3 {
+  overflow: hidden;
+  font-size: 1.35em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--h);
+}
+.trade .options {
+  gap: 0.4em;
+  margin-top: 0.5em;
+  padding: 0;
+  list-style: none;
+}
+.trade .sides .option {
+  padding: 0.42em 0.7em;
+}
+/* What is in the offer keeps its god's color, also for those watching. */
+.match .trade .sides .option.lit {
+  --edge: var(--gold);
+  --fill: color-mix(in oklab, var(--o) 34%, #1c0e26);
+}
+.trade .many {
+  grid-template-columns: 1fr 1fr;
+}
+/* The emblem and its color still say which god it is. */
+.trade .many .option {
+  gap: 0.35em;
+  padding: 0.3em 0.5em;
+}
+.trade .many .option b {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.trade .many .option em {
+  font-size: 0.85em;
+}
+.match .trade .sum-of-money {
+  margin-top: 0.5em;
+  font-size: 1.1em;
+}
+.sum-of-money b {
+  font-size: 1.35em;
+  font-variant-numeric: tabular-nums;
+}
+.money-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15em 0.4em;
+  margin-top: 0.6em;
+}
+.money-picker :is(span, small) {
+  color: var(--dim);
+}
+.money-picker small {
+  margin-left: auto;
+}
+.money-picker b {
+  min-width: 2em;
+  font-size: 1.4em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.money-picker button {
+  min-height: 0;
+  padding: 0 0.55em;
+  font-size: 1.15em;
+  border: 0.1em solid #7a5230;
+  border-radius: 0;
+}
+.money-picker input {
+  width: 100%;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+.match .trade .hint {
+  margin-top: 0.8em;
+  color: var(--dim);
+}
+.match .trade .set {
+  margin: 0;
+  padding: 0.4em 0.8em;
+  font-weight: 600;
+  background: color-mix(in oklab, var(--s) 24%, var(--panel));
+}
+.match .trade .set + .set {
+  margin-top: 0.3em;
+}
+/* A trade that moves a whole empire scrolls here, so the buttons stay on screen. */
+.changes {
+  overflow-y: auto;
+  max-height: 13.5em;
+  margin-top: 0.8em;
+}
+.tolls {
+  width: 100%;
+  margin-top: 0.5em;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.tolls :is(th, td) {
+  padding: 0.12em 0.3em;
+  text-align: right;
+  font-weight: 400;
+}
+.tolls th:first-child {
+  text-align: left;
+}
+.tolls :is(thead th, small, .down) {
+  color: var(--dim);
+}
+.match .tolls .icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.3em;
+  vertical-align: -0.12em;
+}
+.tolls .up {
+  font-weight: 600;
+  color: var(--gold);
+}
+.match .trade .worths {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  margin-top: 0.6em;
+  padding-top: 0.5em;
+  border-top: 1px solid #4a3040;
+  color: var(--dim);
+}
+.worths b {
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+.match .answers .big {
+  margin: 0;
+  padding: 0.4em 0.3em;
+}
+.match .answers:has(.send) {
+  grid-auto-columns: auto;
+  grid-template-columns: 1fr 2fr;
+}
+.match .big.plain {
+  --edge: #7a5230;
+  --fill: #1c0e26;
+}
+.match .big.plain:hover:enabled {
+  --edge: var(--gold);
+  --fill: #2a1232;
+}
+
+/* Roll, with Trade beside it */
+.match .turn-buttons {
+  position: absolute;
+  z-index: 4;
+  left: calc(50% - 3.5em);
+  bottom: 0.9em;
+  translate: -50% 0;
+  display: flex;
+  gap: 0.8em;
+}
+.match .turn-buttons .big {
+  position: relative;
+  left: 0;
+  bottom: 0;
+  translate: none;
+}

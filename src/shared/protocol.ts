@@ -26,6 +26,8 @@ export const ClientMessage = v.variant("type", [
   v.object({ type: v.literal("start") }),
   /** `step` is the choice being answered. A double click or a late click names an old one and does nothing. */
   v.object({ type: v.literal("act"), step: v.number(), action: Action }),
+  /** This player opened or closed the trade builder during choice `step`, so the others can see what they wait for. */
+  v.object({ type: v.literal("building"), step: v.number(), on: v.boolean() }),
   /** Closes this player's Ready screen before a minigame. */
   v.object({ type: v.literal("ready") }),
   /**
@@ -111,6 +113,8 @@ export interface RoomView {
   /** By seat. An empty seat is played by a bot. */
   players: readonly (PlayerView | null)[];
   playing: boolean;
+  /** The choice during which its player opened the trade builder, or null. It says nothing once that choice is made. */
+  building: number | null;
 }
 
 export interface PlayerView {

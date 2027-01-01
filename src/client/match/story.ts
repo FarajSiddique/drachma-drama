@@ -25,12 +25,25 @@ export const shrineName = (match: MatchState, space: number): string =>
   `${possessive(NAMES.boards[match.board].gods[shrineAt(match, space).side] ?? "")} shrine`;
 
 export function choiceLine({ seat, action, by }: Choice, { phase, ...match }: MatchState): Line | null {
+  const trade = tradeLine({ seat, action, by }, phase);
+  if (trade) return trade;
   if (by === "clock") return line`Time ran out, so a bot chose for ${at(seat)}`;
   if (action.kind !== "pass") return null;
   if (phase.kind === "buy") {
     return line`${at(seat)} left ${shrineName({ phase, ...match }, phase.space)} unclaimed`;
   }
   return line`${at(seat)} did not raise a temple`;
+}
+
+function tradeLine({ seat, action, by }: Choice, phase: MatchState["phase"]): Line | null {
+  if (action.kind === "offer") return line`${at(seat)} offered ${at(action.to)} a trade`;
+  if (phase.kind !== "trade") return null;
+  const { from } = phase.trade;
+  if (by === "clock") return line`${at(seat)} did not answer ${at(from)} in time`;
+  if (action.kind === "counter") return line`${at(seat)} asked ${at(from)} for a different trade`;
+  return action.kind === "accept"
+    ? line`${at(seat)} accepted the trade with ${at(from)}`
+    : line`${at(seat)} declined the trade with ${at(from)}`;
 }
 
 type Kind = MatchEvent["kind"];

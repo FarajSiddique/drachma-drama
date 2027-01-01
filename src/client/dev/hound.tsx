@@ -42,6 +42,7 @@ const view: RoomView = {
   host: you,
   players: SEATS.map((s) => (s === 3 ? null : person(["Ada", "Ben", "Cleo"][s] ?? ""))),
   playing: true,
+  building: null,
 };
 status.value = "open";
 room.value = view;

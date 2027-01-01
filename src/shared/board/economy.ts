@@ -14,6 +14,8 @@ export const ECONOMY = {
   /** Cost of raising a shrine to a temple, as a share of its price. */
   templeCost: 0.8,
   minigamePrizes: [100, 50, 25, 0],
+  /** Money in a trade goes up in steps of this. Every other amount in a match is a multiple of it too. */
+  tradeStep: 5,
   /** Taken at the thieves' crossing. */
   thief: 60,
   /** `carry` is spaces, the rest is money. */
@@ -29,5 +31,7 @@ export const ECONOMY = {
     wardFrom: 100,
     /** Chance of a duel when nothing else calls for one. */
     gamble: 0.2,
+    /** A bot may offer a trade once in this many rounds. */
+    offerEvery: 3,
   },
 } as const;

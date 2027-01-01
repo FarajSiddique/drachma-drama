@@ -19,6 +19,8 @@ import { shrineWorth, templeCost } from "./spaces.ts";
 /** Best first. A ward or a won duel saves a whole toll, which is worth far more than the gold. */
 const BOON_ORDER: readonly BoonId[] = ["ward", "wrath", "gold", "swift"];
 
+const bestBoon = (offer: readonly BoonId[]): BoonId => BOON_ORDER.find((b) => offer.includes(b)) ?? "gold";
+
 /**
  * What a bot does with the choice the match is waiting for, whoever's it is: an empty seat, or a player who dropped
  * or ran out of time. Null when nobody has a choice to make.
@@ -29,23 +31,23 @@ export function botAction(match: MatchState, random: Random): Action | null {
   if (seat === null) return null;
   const { money } = match.players[seat];
   const { bot } = ECONOMY;
+  const canSpare = (cost: number, keep: number): boolean => money - cost >= keep;
   switch (phase.kind) {
     case "roll":
       return { kind: "roll" };
-    case "buy": {
-      const left = money - shrineAt(match, phase.space).price;
-      return { kind: left >= bot.keepAfterShrine ? "claim" : "pass" };
-    }
-    case "raise": {
-      const left = money - templeCost(shrineAt(match, phase.space));
-      return { kind: left >= bot.keepAfterTemple ? "raise" : "pass" };
-    }
+    // `tradingBot` answers for a seat that is its own.
+    case "trade":
+      return { kind: "decline" };
+    case "buy":
+      return { kind: canSpare(shrineAt(match, phase.space).price, bot.keepAfterShrine) ? "claim" : "pass" };
+    case "raise":
+      return { kind: canSpare(templeCost(shrineAt(match, phase.space)), bot.keepAfterTemple) ? "raise" : "pass" };
     case "toll":
       return { kind: answerToll(match, seat, phase, random) };
     case "rob":
       return { kind: "rob", seat: victim(match, seat) };
     case "boon":
-      return { kind: "boon", boon: BOON_ORDER.find((b) => phase.offer.includes(b)) ?? "gold" };
+      return { kind: "boon", boon: bestBoon(phase.offer) };
     case "debt":
       return { kind: "handOver", spaces: cheapestCover(match, seat, phase.amount) };
     case "gift":

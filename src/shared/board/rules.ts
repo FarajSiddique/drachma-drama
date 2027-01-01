@@ -18,8 +18,10 @@ import {
   type MatchState,
   type Phase,
   type Player,
+  type Trade,
 } from "./match.ts";
 import { createSpaces, shrineWorth, SPACE_COUNT, templeCost, toll } from "./spaces.ts";
+import { tradeEvents, tradeFits } from "./trade.ts";
 
 export interface Played {
   match: MatchState;
@@ -34,7 +36,7 @@ export function createMatch(board: BoardId, random: Random): MatchState {
     round: 1,
     starter,
     turn: starter,
-    phase: { kind: "roll" },
+    phase: { kind: "roll", offered: false },
     players: [player, player, player, player],
     spaces: createSpaces(),
     shades: [],
@@ -106,9 +108,9 @@ function choose(step: Step, action: Action): boolean {
   const { phase } = step.match;
   switch (phase.kind) {
     case "roll":
-      if (action.kind !== "roll") return false;
-      roll(step);
-      return true;
+      return startTurn(step, phase, action);
+    case "trade":
+      return answerTrade(step, phase, action);
     case "buy":
     case "raise":
       return build(step, phase, action);
@@ -128,6 +130,35 @@ function choose(step: Step, action: Action): boolean {
     case "over":
       return false;
   }
+}
+
+/** One trade offer, if any, and then the roll. */
+function startTurn(step: Step, { offered }: In<"roll">, action: Action): boolean {
+  if (action.kind === "roll") roll(step);
+  else if (action.kind === "offer" && !offered) {
+    const { to, give: offer, take } = action;
+    return propose(step, { from: step.match.turn, to, give: offer, take });
+  } else return false;
+  return true;
+}
+
+/** Waits for the other player to answer, if this trade is possible at all. */
+function propose(step: Step, trade: Trade): boolean {
+  if (!tradeFits(step.match, trade)) return false;
+  step.wait({ kind: "trade", trade });
+  return true;
+}
+
+/** Whatever the answer, the player whose turn it is goes on to roll, unless it is a counter for them to answer. */
+function answerTrade(step: Step, { trade }: In<"trade">, action: Action): boolean {
+  if (action.kind === "counter") {
+    const isCounter = trade.from !== step.match.turn;
+    return !isCounter && propose(step, { from: trade.to, to: trade.from, give: action.give, take: action.take });
+  }
+  if (action.kind === "accept") for (const event of tradeEvents(trade)) step.emit(event);
+  else if (action.kind !== "decline") return false;
+  step.wait({ kind: "roll", offered: true });
+  return true;
 }
 
 function takeBoon(step: Step, { offer }: In<"boon">, action: Action): boolean {
@@ -321,7 +352,7 @@ function endTurn(step: Step): void {
   const next = nextTurn(step.match);
   if (next === null) return step.wait({ kind: "over", standings: standings(step.match, step.random) });
   step.emit({ kind: "turn", ...next });
-  step.wait({ kind: "roll" });
+  step.wait({ kind: "roll", offered: false });
 }
 
 /** Null when the match is over. */

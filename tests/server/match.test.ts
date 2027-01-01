@@ -1,6 +1,7 @@
 import { evictDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeEach, expect, test, vi } from "vitest";
+import type { Action } from "../../src/shared/board/actions.ts";
 import { botAction } from "../../src/shared/board/bot.ts";
 import { applyEvent } from "../../src/shared/board/events.ts";
 import { actor, type MatchState } from "../../src/shared/board/match.ts";
@@ -47,10 +48,10 @@ async function sitOut(client: Client, step: number): Promise<void> {
   setSpeed(1);
 }
 /** Makes a sensible choice and waits for the room to play it. */
-async function answer(client: Client): Promise<void> {
+async function answer(client: Client, watcher = client): Promise<void> {
   const { step, match } = client.now;
   client.act(botAction(match, Math.random)!);
-  await vi.waitFor(() => expect(client.now.step).toBe(step + 1));
+  await vi.waitFor(() => expect([client.now.step, watcher.now.step]).toEqual([step + 1, step + 1]));
 }
 const replayed = ({ start: from, played }: Client): MatchState =>
   played.flatMap((p) => p.events).reduce(applyEvent, from!.match);
@@ -185,4 +186,71 @@ test("the clock carries on after a restart that cuts every connection", async ()
   expect(adaBack.now.clock.closesIn).toBeLessThanOrEqual(PACE.start + PACE.choice);
   await playOn(benBack, code);
   expect(benBack.now.step).toBe(1);
+});
+
+const gift = { kind: "offer", to: 1, give: { spaces: [], money: 50 }, take: { spaces: [], money: 0 } } satisfies Action;
+const purses = (client: Client): number[] => client.now.match.players.map((p) => p.money);
+/** Seats 0 and 1 are people, and it is seat 0's turn to roll. */
+async function adaToRoll(): Promise<{ code: string; ada: Client; ben: Client }> {
+  const { code, clients } = await start("Ada", "Ben");
+  const [ada, ben] = clients as [Client, Client];
+  while (!(theirTurn(ada) && ada.now.match.phase.kind === "roll")) {
+    if (theirTurn(ada) || theirTurn(ben)) await answer(theirTurn(ada) ? ada : ben, ada);
+    else await playOn(ada, code);
+  }
+  return { code, ada, ben };
+}
+
+test("a player offers, the rival has 30 seconds to answer, and the player gets a full clock to roll", async () => {
+  const { ada, ben } = await adaToRoll();
+  const before = purses(ada);
+  const { step } = ada.now;
+  ada.send({ type: "building", step, on: true });
+  await vi.waitFor(() => expect(ben.room!.building).toBe(step));
+  ada.act(gift);
+  await vi.waitFor(() => expect(ben.now.step).toBe(step + 1));
+  expect(ben.now.clock.closesIn - ben.now.clock.opensIn).toBe(PACE.answer);
+  expect(ben.now.match.phase.kind).toBe("trade");
+
+  ben.act({ kind: "accept" });
+  await vi.waitFor(() => expect(ada.now.step).toBe(step + 2));
+  expect(purses(ada)).toEqual(before.map((m, seat) => m + ([-50, 50][seat] ?? 0)));
+  expect(ada.now.match).toMatchObject({ turn: 0, phase: { kind: "roll", offered: true } });
+  expect(ada.now.clock.closesIn - ada.now.clock.opensIn).toBe(PACE.choice);
+});
+
+test("a rival who drops has the whole 30 seconds to come back, and no bot answers for them", async () => {
+  const { code, ada, ben } = await adaToRoll();
+  const before = purses(ada);
+  ada.act(gift);
+  await vi.waitFor(() => expect(ada.now.match.phase.kind).toBe("trade"));
+  const { step } = ada.now;
+  ben.close();
+  await vi.waitFor(() => expect(ada.room!.players[1]!.connected).toBe(false));
+  await skip(code, PACE.cover);
+  await vi.waitFor(() => expect(ada.room!.players[1]!.covered).toBe(true));
+  expect(ada.now.step).toBe(step);
+  const waited = await playOn(ada, code);
+  expect(waited + PACE.cover).toBeGreaterThan(PACE.answer - 1000);
+  expect(ada.now).toMatchObject({ choice: { seat: 1, action: { kind: "decline" }, by: "clock" } });
+  expect(purses(ada)).toEqual(before);
+
+  // and nobody can send them another one
+  await playOn(ada, code);
+  while (!(theirTurn(ada) && ada.now.match.phase.kind === "roll")) {
+    await (theirTurn(ada) ? answer(ada) : playOn(ada, code));
+  }
+  ada.act(gift);
+  await vi.waitFor(() => expect(ada.now.type).toBe("match"));
+  expect(ada.now.match.phase).toEqual({ kind: "roll", offered: false });
+});
+
+test("a bot in an empty seat answers an offer by itself", async () => {
+  const { code, ada } = await adaToRoll();
+  const before = purses(ada);
+  ada.act({ ...gift, to: 2 });
+  await vi.waitFor(() => expect(ada.now.match.phase.kind).toBe("trade"));
+  await playOn(ada, code);
+  expect(ada.now).toMatchObject({ choice: { seat: 2, action: { kind: "accept" }, by: "bot" } });
+  expect(purses(ada)[2]).toBe((before[2] ?? 0) + 50);
 });

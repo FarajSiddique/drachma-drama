@@ -1,10 +1,9 @@
 import { useEffect, useState } from "preact/hooks";
-import { PACE } from "../../../shared/board/pace.ts";
 
 const LOW = 10;
 
-/** Counts down to when a bot answers instead. */
-export function Clock({ closesAt, total = PACE.choice }: { closesAt: number; total?: number }) {
+/** Counts down to when the choice is made for them. `total` is how long they had. */
+export function Clock({ closesAt, total }: { closesAt: number; total: number }) {
   const [now, setNow] = useState(() => performance.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(performance.now()), 250);
