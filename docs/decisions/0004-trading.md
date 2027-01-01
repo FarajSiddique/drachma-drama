@@ -21,7 +21,7 @@ One offer per turn and the time limits keep the other two players from waiting l
 ## Players who are away
 
 - Nobody can send an offer to a player who is not connected.
-- If the rival drops after an offer was sent, it stays open for the rest of the 30 seconds so they can come back to it.
+- If either of them drops once an offer is sent, whatever is waiting for them stays open for its 30 seconds so they can come back to it. That includes a counter, so a short loss of connection does not cost anyone a trade.
 - A bot covering for a player never offers, accepts or counters. It could give away something the player wanted to keep.
 
 ## Bots in empty seats
