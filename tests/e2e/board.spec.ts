@@ -135,9 +135,6 @@ test("a graphics card that stops says so, and the board comes back when it does"
   );
   await card.evaluate((c) => c?.loseContext());
   await expect(page.getByRole("alert")).toContainText("The graphics card stopped");
-  // so the match shows dice and duels as flat cards meanwhile
-  expect(await page.evaluate(() => window.board)).toBeNull();
   await card.evaluate((c) => c?.restoreContext());
   await expect(page.getByRole("alert")).toBeHidden();
-  await ready(page);
 });

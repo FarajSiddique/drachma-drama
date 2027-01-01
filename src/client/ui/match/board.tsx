@@ -15,10 +15,11 @@ interface Props {
   /** Something else is drawn in its place, such as a minigame. */
   hidden: boolean;
   onBoard: (board: Board | null) => void;
+  onDraws: (draws: boolean) => void;
 }
 
 /** The board behind everything else, and what the mouse is over. */
-export function MatchBoard({ match, playing, view, hidden, onBoard }: Props) {
+export function MatchBoard({ match, playing, view, hidden, onBoard, onDraws }: Props) {
   const freeRef = useRef<HTMLDivElement>(null);
   const covered = useCovered(freeRef);
   const [space, setSpace] = useState<number | null>(null);
@@ -33,6 +34,7 @@ export function MatchBoard({ match, playing, view, hidden, onBoard }: Props) {
         covered={covered}
         onHover={setSpace}
         onBoard={onBoard}
+        onDraws={onDraws}
       />
       <div ref={freeRef} class="free" />
       {space !== null && !hidden && <SpaceTip match={match} space={space} x={x} y={y} />}

@@ -50,13 +50,20 @@ export function Match({ match, view, onLeave }: { match: MatchState; view: RoomV
   const host = view.host === mySeat.value;
   const standings = phase.kind === "over" && open.value ? phase.standings : null;
   const [board, setBoard] = useState<Board | null>(null);
+  const [draws, setDraws] = useState(false);
   const inArena = phase.kind === "minigame" && roundIsOn.value;
-  const drawn = useArena(board, inArena);
+  const hasArena = useArena(board, inArena);
 
   return (
     <main class={inArena ? "match in-arena" : "match"}>
       <h1 class="sr-only">Room {view.code}</h1>
-      <MatchBoard match={match} playing={stage.value} view={camera} hidden={inArena} onBoard={setBoard} />
+      <MatchBoard
+        {...{ match, view: camera }}
+        playing={stage.value}
+        hidden={inArena}
+        onBoard={setBoard}
+        onDraws={setDraws}
+      />
       <Menu
         host={host && !standings}
         camera={inArena ? null : camera}
@@ -65,9 +72,9 @@ export function Match({ match, view, onLeave }: { match: MatchState; view: RoomV
         onLeave={onLeave}
       />
       {inArena ? (
-        <HoundRound match={match} view={view} playing={stage.value} drawn={drawn} />
+        <HoundRound match={match} view={view} playing={stage.value} drawn={draws && hasArena} />
       ) : (
-        <Turn {...{ match, view, standings }} drawn={board !== null} onLobby={host ? toLobby : null} />
+        <Turn {...{ match, view, standings }} drawn={draws} onLobby={host ? toLobby : null} />
       )}
     </main>
   );
@@ -78,7 +85,7 @@ interface TurnProps {
   view: RoomView;
   /** Everyone from first place to last, once the match is over. */
   standings: readonly Seat[] | null;
-  /** Whether this browser draws the board, so nothing else has to tell what it shows. */
+  /** Whether the board is drawn right now, so nothing else has to tell what it shows. */
   drawn: boolean;
   onLobby: (() => void) | null;
 }

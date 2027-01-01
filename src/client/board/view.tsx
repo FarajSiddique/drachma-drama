@@ -36,13 +36,15 @@ interface Props {
   covered: Covered;
   /** A space number, or null when the pointer is on none. */
   onHover?: (space: number | null) => void;
-  /** Hands over the board once it draws. Null when it is gone, or while the graphics card has stopped. */
+  /** Hands over the board once it draws. Null when it is gone again. */
   onBoard?: (board: Board | null) => void;
+  /** Whether there is a picture. False while the graphics card has stopped, though the board is still there. */
+  onDraws?: (draws: boolean) => void;
 }
 type Status = "loading" | "ready" | "failed" | "unsupported" | "lost";
 
 /** The board, filling its parent. Until it is ready it shows a still picture and how far the download is. */
-export function BoardView({ match, playing = null, you, view, covered, onHover, onBoard }: Props) {
+export function BoardView({ match, playing = null, you, view, covered, onHover, onBoard, onDraws }: Props) {
   const parentRef = useRef<HTMLDivElement>(null);
   const latestRef = useRef({ match, onHover, onBoard });
   useLayoutEffect(() => {
@@ -63,13 +65,8 @@ export function BoardView({ match, playing = null, you, view, covered, onHover, 
       close = opened.close;
       const canvas = opened.board.screen.renderer.domElement;
       // the graphics card can drop the picture, for example when it restarts, and usually gives it back
-      const draws = (on: boolean): void => {
-        if (left) return;
-        setStatus(on ? "ready" : "lost");
-        latestRef.current.onBoard?.(on ? opened.board : null);
-      };
-      canvas.addEventListener("webglcontextlost", () => draws(false));
-      canvas.addEventListener("webglcontextrestored", () => draws(true));
+      canvas.addEventListener("webglcontextlost", () => !left && setStatus("lost"));
+      canvas.addEventListener("webglcontextrestored", () => !left && setStatus("ready"));
       opened.board.onHover = (space) => latestRef.current.onHover?.(space);
       setBoard(opened.board);
       latestRef.current.onBoard?.(opened.board);
@@ -88,6 +85,7 @@ export function BoardView({ match, playing = null, you, view, covered, onHover, 
     };
   }, [you]);
 
+  useEffect(() => onDraws?.(status === "ready"), [status, onDraws]);
   useEffect(() => board?.show(match, playing), [board, match, playing]);
   useEffect(() => board?.look(view, covered), [board, view, covered]);
 
