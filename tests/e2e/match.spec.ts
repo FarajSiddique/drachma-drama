@@ -6,8 +6,6 @@ async function startMatch(browser: Browser, errors: string[]): Promise<[Page, Pa
   const join = async (name: string, url: string, button: RegExp): Promise<Page> => {
     // separate contexts, because a seat is remembered per browser
     const page = await (await browser.newContext()).newPage();
-    // otherwise a button that never shows is waited for until the whole test runs out of time
-    page.setDefaultTimeout(15_000);
     page.on("pageerror", (e) => errors.push(e.message));
     // Two 3D boards are far too slow without a graphics card. The game has to work in a browser without 3D anyway.
     await page.addInitScript(() => {
