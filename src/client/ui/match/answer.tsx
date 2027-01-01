@@ -41,7 +41,7 @@ const NOTHING = { spaces: [], money: 0 };
 export function Answer({ choice, match, view }: { choice: Choosing; match: MatchState; view: RoomView }) {
   const { seat, mine, card, closesAt } = choice;
   const { phase } = match;
-  const [draft, build] = useDraft();
+  const [draft, build] = useDraft(view);
   const [partner] = partners(match, view, seat);
   const mayOffer = phase.kind === "roll" && !phase.offered && partner !== undefined;
   const startOffer = (): void => {
@@ -89,14 +89,20 @@ export function Answer({ choice, match, view }: { choice: Choosing; match: Match
 }
 
 /** The trade being built. After a lost connection this can be a later choice than the one it was for, which drops it. */
-function useDraft(): [Trade | null, (trade: Trade | null) => void] {
+function useDraft(view: RoomView): [Trade | null, (trade: Trade | null) => void] {
   const step = open.value?.step;
   const [draft, setDraft] = useState<{ step: number | undefined; trade: Trade } | null>(null);
   const build = (trade: Trade | null): void => {
     setDraft(trade && { step, trade });
-    setBuilding(trade !== null);
+    if (!trade) setBuilding(false);
   };
-  return [draft && draft.step === step ? draft.trade : null, build];
+  const current = draft && draft.step === step ? draft.trade : null;
+  const unannounced = current !== null && view.building !== step;
+  // the room forgets it when this player's connection drops
+  useEffect(() => {
+    if (unannounced) setBuilding(true);
+  }, [unannounced]);
+  return [current, build];
 }
 
 /** Space rolls, and a number picks that option. `others` are keys that do something besides answering. */

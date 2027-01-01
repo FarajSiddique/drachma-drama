@@ -193,7 +193,8 @@ export function TradeBuilder({ match, view, start, counter, onSend, onCancel }: 
   const [trade, setTrade] = useState(start);
   const { from, to, give, take } = trade;
   const fits = tradeFits(match, trade);
-  const here = canAnswer(view, to);
+  // a counter waits for a player who dropped
+  const here = counter || canAnswer(view, to);
   return (
     <section class="card trade" style={{ "--c": "#ffd46a" }} aria-label={counter ? "Counter" : "Offer a trade"}>
       <h2>{counter ? `Counter ${whose(to)} offer` : "Offer a trade"}</h2>
