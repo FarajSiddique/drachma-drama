@@ -52,7 +52,7 @@ export function nextMove({ players }: Saved, playing: Playing): { at: number; by
   const { match, opensAt, paused } = playing;
   if (paused || match.phase.kind === "over") return null;
   const seat = actor(match);
-  if (seat === null) return { at: playing.retryAt ?? opensAt + PACE.minigameIntro, by: "bot" };
+  if (seat === null) return { at: playing.retryAt ?? opensAt, by: "bot" };
   const player = players[seat];
   if (!player) return { at: opensAt + botMs(match.phase), by: "bot" };
   // Nobody answers a trade for a real player, so a dropped one has all of its time to come back.

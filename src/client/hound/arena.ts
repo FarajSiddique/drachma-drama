@@ -26,7 +26,7 @@ export class Arena implements View {
   readonly stage: Stage;
   private readonly me: Seat;
   private readonly send: (input: Input & { seq: number }) => boolean;
-  private readonly surface: HTMLElement;
+  private readonly screen: Screen;
   private readonly context: WebGLRenderingContext | WebGL2RenderingContext;
   private readonly hound = theHound();
   private readonly attacks = new Attacks();
@@ -40,7 +40,7 @@ export class Arena implements View {
   constructor(screen: Screen, parent: HTMLElement, me: Seat, send: (input: Input & { seq: number }) => boolean) {
     this.me = me;
     this.send = send;
-    this.surface = screen.renderer.domElement;
+    this.screen = screen;
     this.context = screen.renderer.getContext();
     this.stage = new Stage(screen.renderer, {
       look: { ...STYX_LOOK, near: 30, far: 70 },
@@ -91,6 +91,8 @@ export class Arena implements View {
     else if (controls) session?.advance(now, () => controls.read(), this.send);
     const picture = session?.picture(now, dt) ?? null;
     if (picture) this.draw(picture, dt, time);
+    // page elements would float on top of the fire
+    this.labels.show(!this.screen.burning);
     this.hound.update(time, dt, picture ? this.attacks.heads(picture.tick) : []);
     this.effects.frame(dt);
   }
@@ -148,7 +150,7 @@ export class Arena implements View {
   shown(on: boolean): void {
     this.labels.show(on);
     this.controls?.dispose();
-    this.controls = on ? new Controls(this.surface) : null;
+    this.controls = on ? new Controls(this.screen.renderer.domElement) : null;
     if (on) document.addEventListener("visibilitychange", this.rest);
     else document.removeEventListener("visibilitychange", this.rest);
   }

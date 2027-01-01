@@ -13,8 +13,16 @@ import { choiceLine, eventLine, type Line } from "./story.ts";
 
 /** The match as far as this screen has shown it. */
 export const shown = signal<MatchState | null>(null);
-/** What is happening right now, and how long it takes on this screen. */
-export const stage = signal<{ event: MatchEvent; ms: number } | null>(null);
+/** One event being shown. */
+export interface Playing {
+  readonly event: MatchEvent;
+  /** On the clock of `performance.now()`. */
+  readonly startedAt: number;
+  /** How long it takes on this screen. */
+  readonly ms: number;
+}
+/** What is happening right now. */
+export const stage = signal<Playing | null>(null);
 /** The option someone else just chose, lit up before it happens. That can be a bot choosing for this player. */
 export const pick = signal<Choice | null>(null);
 /** The choice being waited for. Null while something is still playing, or once this player has answered. */
@@ -84,11 +92,11 @@ async function perform({ choice, events }: Played, me: Seat | null, current: () 
   for (const [i, event] of events.entries()) {
     const before = shown.value;
     if (!before) return false;
-    say(eventLine(event, before));
     const ms = eventMs(event) / speed(playedMs(null, events.slice(i)));
-    stage.value = { event, ms };
+    stage.value = { event, startedAt: performance.now(), ms };
     await wait(ms);
     if (!current()) return false;
+    say(eventLine(event, before));
     shown.value = applyEvent(before, event);
   }
   stage.value = null;

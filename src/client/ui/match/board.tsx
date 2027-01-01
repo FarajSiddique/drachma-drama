@@ -1,24 +1,25 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { applyEvent, type MatchEvent } from "../../../shared/board/events.ts";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { MatchState } from "../../../shared/board/match.ts";
 import type { Board } from "../../board/board.ts";
 import type { ViewName } from "../../board/camera.ts";
 import type { Covered } from "../../board/fit.ts";
 import { BoardView } from "../../board/view.tsx";
+import type { Playing } from "../../match/playback.ts";
 import { mySeat } from "../../net/room.ts";
 import { SpaceTip } from "./space-tip.tsx";
 
 interface Props {
   match: MatchState;
-  playing: { event: MatchEvent; ms: number } | null;
+  playing: Playing | null;
   view: ViewName;
   /** Something else is drawn in its place, such as a minigame. */
   hidden: boolean;
   onBoard: (board: Board | null) => void;
+  onDraws: (draws: boolean) => void;
 }
 
 /** The board behind everything else, and what the mouse is over. */
-export function MatchBoard({ match, playing, view, hidden, onBoard }: Props) {
+export function MatchBoard({ match, playing, view, hidden, onBoard, onDraws }: Props) {
   const freeRef = useRef<HTMLDivElement>(null);
   const covered = useCovered(freeRef);
   const [space, setSpace] = useState<number | null>(null);
@@ -26,12 +27,14 @@ export function MatchBoard({ match, playing, view, hidden, onBoard }: Props) {
   return (
     <div class="behind" onPointerMove={(e) => setMouse({ x: e.clientX, y: e.clientY })}>
       <BoardView
-        match={useWalk(match, playing)}
+        match={match}
+        playing={playing}
         you={mySeat.value}
         view={view}
         covered={covered}
         onHover={setSpace}
         onBoard={onBoard}
+        onDraws={onDraws}
       />
       <div ref={freeRef} class="free" />
       {space !== null && !hidden && <SpaceTip match={match} space={space} x={x} y={y} />}
@@ -55,21 +58,4 @@ function useCovered(freeRef: { current: HTMLDivElement | null }): Covered {
     return () => sizes.disconnect();
   }, [freeRef]);
   return covered;
-}
-
-/** The match with whoever is walking moved on one space at a time. */
-function useWalk(match: MatchState, playing: Props["playing"]): MatchState {
-  const [steps, setSteps] = useState(0);
-  const event = playing?.event.kind === "moved" ? playing.event : null;
-  const stepMs = event && playing ? playing.ms / event.steps : 0;
-  useEffect(() => {
-    if (!event) return;
-    setSteps(1);
-    const timer = setInterval(() => setSteps((n) => Math.min(event.steps, n + 1)), stepMs);
-    return () => {
-      clearInterval(timer);
-      setSteps(0);
-    };
-  }, [event, stepMs]);
-  return useMemo(() => (event ? applyEvent(match, { ...event, steps }) : match), [match, event, steps]);
 }

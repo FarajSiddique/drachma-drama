@@ -1,5 +1,6 @@
 import * as T from "three";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { NOISE } from "./elements.ts";
 import { SKIN } from "./ink.ts";
 import { keep } from "./kept.ts";
 import { uniforms } from "./look.ts";
@@ -51,6 +52,19 @@ export class LinesPass extends ShaderPass {
   }
 }
 
+/**
+ * Fire across the whole picture. `x` is how far it is: 0 is none, 1 covers everything and 2 is gone again. `y` is 1 to
+ * fade to dark instead. Every scene shares it, so one scene can give way to another behind the fire.
+ */
+export const sweep = { value: new T.Vector2() };
+
+const SWEEP = `vec3 burn(vec3 c){if(uSweep.x<=0.||uSweep.x>=2.)return c;
+  if(uSweep.y>.5)return mix(c,uInk*.35,1.-abs(uSweep.x-1.));
+  float front=v.x+(v.y-.5)*.22+(fbm(vec2(v.x*3.+uTime*.6,v.y*6.-uTime*3.5))-.5)*.42;
+  float d=min(mix(-.4,1.4,min(uSweep.x,1.))-front,front-mix(-.4,1.4,max(uSweep.x-1.,0.)));if(d<0.)return c;
+  float n=fbm(vec2(v.x*5.,v.y*3.-uTime*2.6))*.2;d+=n-.08;
+  return d<.05?vec3(1.,.95,.66):d<.13?vec3(1.,.5,.12):d<.26?vec3(.78,.1,.07):d<.38||n>.115?vec3(.38,.03,.07):vec3(.12,.01,.05);}`;
+
 /** The finish: more contrast and color, paper grain, and a dark ragged edge around the picture. */
 export class GradePass extends ShaderPass {
   /** A color over the whole picture, and how strongly from 0 to 1. */
@@ -58,15 +72,16 @@ export class GradePass extends ShaderPass {
   constructor() {
     super(
       new T.ShaderMaterial({
-        uniforms: { tDiffuse: { value: null }, uBrush: uniforms.uBrush, uInk: uniforms.uInk },
+        uniforms: { tDiffuse: { value: null }, uBrush: uniforms.uBrush, uInk: uniforms.uInk, uTime: uniforms.uTime },
         vertexShader: PLAIN,
-        fragmentShader: `uniform sampler2D tDiffuse,uBrush;uniform vec3 uInk;uniform vec4 uFlash;varying vec2 v;
+        fragmentShader: `uniform sampler2D tDiffuse,uBrush;uniform vec3 uInk;uniform vec4 uFlash;uniform float uTime;uniform vec2 uSweep;varying vec2 v;
+        ${NOISE}${SWEEP}
         void main(){vec3 c=texture2D(tDiffuse,v).rgb;float n=texture2D(uBrush,v*vec2(1.78,1.)*2.4).r-.5;
         c=mix(c,c*c*(3.-2.*c),.42);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.14);c+=n*.035;
         float e=length((v-.5)*vec2(1.12,1.18))+n*.12;c=mix(c,uInk*.35,smoothstep(.5,.9,e)*.85);
-        c=mix(c,uFlash.rgb,uFlash.a);gl_FragColor=vec4(c,1.);}`,
+        c=mix(c,uFlash.rgb,uFlash.a);gl_FragColor=vec4(burn(c),1.);}`,
       }),
     );
-    Object.assign(this.uniforms, { uFlash: this.flash });
+    Object.assign(this.uniforms, { uFlash: this.flash, uSweep: sweep });
   }
 }

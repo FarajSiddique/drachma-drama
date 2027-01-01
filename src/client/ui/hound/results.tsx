@@ -1,25 +1,25 @@
-import { useEffect, useState } from "preact/hooks";
 import { ECONOMY } from "../../../shared/board/economy.ts";
+import { eventMs, PACE } from "../../../shared/board/pace.ts";
 import type { MatchState } from "../../../shared/board/match.ts";
 import { HEROES, type Seat } from "../../../shared/heroes.ts";
 import type { HoundPlace } from "../../../shared/minigames/hound/state.ts";
 import { isMe, list, nameOf, who, whom } from "../../match/people.ts";
+import type { Playing } from "../../match/playback.ts";
 import { round } from "../../net/room.ts";
 import { Face } from "../match/icon.tsx";
+import { useReached } from "../match/reached.ts";
 
-/** The arena stays clear for the first seventh, which is one second at normal speed. */
-const HOLD = 1 / 7;
+/** The arena stays clear for a second first. */
+const HOLD_MS = 1000;
 
-/** Who came where. It closes by itself when the match moves on. */
-export function HoundResults({ match, ms }: { match: MatchState; ms: number }) {
-  const [isOpen, setOpen] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setOpen(true), ms * HOLD);
-    return () => clearTimeout(timer);
-  }, [ms]);
+/** Who came where. It closes by itself as the fire comes to take the arena away. */
+export function HoundResults({ match, playing }: { match: MatchState; playing: Playing }) {
+  const total = eventMs(playing.event);
+  const opened = useReached(playing, HOLD_MS / total);
+  const closed = useReached(playing, PACE.minigameResults / total);
   const places = round.value?.kind === "over" ? round.value.places : [];
   const [first] = places;
-  if (!isOpen || !first) return null;
+  if (!opened || closed || !first) return null;
   return (
     <div class="card verdict" role="region" aria-label="Results" style={{ "--c": HEROES[first.seat].color }}>
       <h2>{isMe(first.seat) ? "You win" : `${nameOf(first.seat)} wins`}</h2>

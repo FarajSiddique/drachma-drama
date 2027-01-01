@@ -1,9 +1,11 @@
 import { expect, test, type ConsoleMessage, type Page } from "@playwright/test";
 import type { Board } from "../../src/client/board/board.ts";
+import type { SceneName } from "../../src/client/dev/scenes.ts";
 
 declare global {
   interface Window {
     board?: Board | null;
+    playScene?: (name: SceneName | null) => void;
   }
 }
 
@@ -16,7 +18,7 @@ test.setTimeout(120_000);
 const MODELS = /\.glb$/;
 const ready = (page: Page) => page.waitForFunction(() => Boolean(window.board));
 
-test("every sample match draws, and closing the board frees the graphics card", async ({ page }) => {
+test("every sample match and animation draws, and closing the board frees the graphics card", async ({ page }) => {
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(e.message));
   // a shader that does not compile is only a console error
@@ -34,6 +36,17 @@ test("every sample match draws, and closing the board frees the graphics card", 
         }),
     );
   }
+  // between them these use every effect: dice, sparks, coins, words, river fire and the fire that sweeps the screen
+  for (const [scene, seconds] of [
+    ["duel", 3],
+    ["theft", 1.5],
+    ["out", 4],
+    ["to minigame", 3],
+  ] as const) {
+    await page.evaluate((name) => window.playScene?.(name), scene);
+    await page.waitForTimeout(seconds * 1000);
+  }
+  await page.evaluate(() => window.playScene?.(null));
   const renderer = await page.evaluateHandle(() => window.board?.screen.renderer);
   const memory = () => renderer.evaluate((r) => (r ? { ...r.info.memory } : null));
   expect((await memory())?.geometries).toBeGreaterThan(50);
@@ -68,6 +81,19 @@ test("hovering reports each space, and the camera holds still with reduced motio
   }
   await page.mouse.move(512, 620);
   await expect(page.getByRole("status")).toHaveText("No space");
+});
+
+test("with reduced motion, numbers over the board still go away", async ({ page }) => {
+  await page.goto("/dev/board?view=whole");
+  await ready(page);
+  await page.evaluate(() => {
+    // they are page elements, and drawing the picture would leave no time to look at them
+    if (window.board) window.board.stage.scene.visible = false;
+    window.playScene?.("theft");
+  });
+  const numbers = page.locator(".words .rising");
+  await numbers.first().waitFor();
+  await expect(numbers).toHaveCount(0);
 });
 
 test("a download that fails twice still arrives", async ({ page }) => {

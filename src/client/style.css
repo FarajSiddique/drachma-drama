@@ -364,3 +364,51 @@ label {
 .portrait.shade i {
   filter: grayscale(1) sepia(1) hue-rotate(100deg) saturate(2.5);
 }
+/* Numbers over the board. board/words.ts moves each to a point on the picture, and takes it away after 1.15 seconds. */
+.words {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.words b {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font:
+    600 2.4em/1 "Spectral",
+    serif;
+  color: var(--bone);
+  white-space: nowrap;
+  -webkit-text-stroke: 0.16em var(--ink);
+  paint-order: stroke fill;
+  transform: translate(-50%, -100%);
+}
+.words .rising {
+  animation: word 1.15s ease-out forwards;
+}
+@keyframes word {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -60%) scale(0.6);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -110%) scale(1.15);
+  }
+  25% {
+    transform: translate(-50%, -120%);
+  }
+  65% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -210%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .words .rising {
+    animation: none;
+  }
+}
