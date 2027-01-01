@@ -105,7 +105,7 @@ const COUNTING = PACE.count / (PACE.count + PACE.winner);
 function Count({ match, standings, playing }: { match: MatchState; standings: readonly Seat[]; playing: Playing }) {
   const u = useShare(playing) / COUNTING;
   return (
-    <ol class="spotlight count" aria-label="Final count">
+    <ol class="spotlight tally" aria-label="Final count">
       {finalCount(match, standings).map((tally) => {
         const { seat, from, to } = tally;
         return (

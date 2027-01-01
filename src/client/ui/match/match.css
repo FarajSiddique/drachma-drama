@@ -594,7 +594,7 @@
   font-size: 1.15em;
   font-weight: 600;
 }
-.match .spotlight.count {
+.match .spotlight.tally {
   top: auto;
   bottom: 1.4em;
   translate: -50% 0;
@@ -603,7 +603,7 @@
   padding: 0;
   list-style: none;
 }
-.count li {
+.tally li {
   display: grid;
   grid-template: auto auto / 3.6em auto;
   column-gap: 0.8em;
@@ -616,19 +616,19 @@
     opacity 0.3s,
     translate 0.3s;
 }
-.count .later {
+.tally .later {
   opacity: 0.35;
 }
-.count .now {
+.tally .now {
   background: color-mix(in oklab, var(--c) 26%, var(--panel));
   translate: 0 -0.7em;
 }
-.count .face {
+.tally .face {
   grid-row: 1 / 3;
   width: 3.6em;
   height: 3.6em;
 }
-.count strong {
+.tally strong {
   font: 600 1.5em/1.1 "Spectral";
   font-variant-numeric: tabular-nums;
   color: var(--gold);
