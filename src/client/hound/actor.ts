@@ -69,12 +69,13 @@ export class Actor {
 
   private pose({ fighter, tick }: DrawnHero, dt: number, cheers: boolean): void {
     const { doing, vx, vz } = fighter;
-    if (doing.kind === "stun" || doing.kind === "fall") this.hero.pose("stun", dt);
+    // the round stopped wherever it was, so the winner can be halfway through a swing
+    if (cheers && doing.kind !== "fall") this.hero.pose("cheer", dt);
+    else if (doing.kind === "stun" || doing.kind === "fall") this.hero.pose("stun", dt);
     else if (doing.kind === "dash") this.hero.pose("dash", dt);
     else if (doing.kind === "strike") {
       this.hero.pose("strike", dt, clamp(1 - (doing.until - tick) / ticks(HOUND.strike.time)));
-    } else if (cheers) this.hero.pose("cheer", dt);
-    else this.hero.pose(Math.hypot(vx, vz) > 0.8 ? "run" : "idle", dt);
+    } else this.hero.pose(Math.hypot(vx, vz) > 0.8 ? "run" : "idle", dt);
   }
 
   /** Trails and splashes, once for each dash, strike and fall. */
