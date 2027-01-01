@@ -14,6 +14,7 @@ import "./hound.css";
 import { HoundResults } from "./results.tsx";
 import { Ready } from "./ready.tsx";
 import { heartsOf, inArena, ordinal, placeOf } from "./standing.ts";
+import { told } from "./told.ts";
 
 /** A round arrives 30 times a second. Each of these only changes when what it shows does. */
 export const roundIsOn = computed(() => inArena(round.value, stage.value));
@@ -25,8 +26,8 @@ const secondsLeft = computed(() => {
 const justBegun = computed(() => round.value?.kind === "playing" && round.value.state.tick < TICK_RATE);
 const standing = SEATS.map((seat) => ({
   seat,
-  hearts: computed(() => heartsOf(round.value, seat)),
-  place: computed(() => placeOf(round.value, seat)),
+  hearts: computed(() => heartsOf(told.value, seat)),
+  place: computed(() => placeOf(told.value, seat)),
   isReady: computed(() => round.value?.kind === "ready" && round.value.ready.includes(seat)),
 }));
 type Standing = (typeof standing)[number];

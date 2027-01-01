@@ -18,9 +18,10 @@ import type { Board } from "../board/board.ts";
 import { BoardView } from "../board/view.tsx";
 import { Arena } from "../hound/arena.ts";
 import { who } from "../match/people.ts";
-import type { Playing } from "../match/playback.ts";
+import { stage } from "../match/playback.ts";
 import { mySeat, room, round, status } from "../net/room.ts";
 import { HoundRound } from "../ui/hound/hound.tsx";
+import { resultsOpen } from "../ui/hound/told.ts";
 import { Practice } from "./practice.ts";
 import { SAMPLES } from "./samples.ts";
 
@@ -64,7 +65,7 @@ function chance(): () => number {
 }
 
 function Page() {
-  const [ended, setEnded] = useState<Playing | null>(null);
+  const [draws, setDraws] = useState(false);
   const begin = (board: Board | null): void => {
     if (!board) return;
     const practice = new Practice(you, { random: chance(), lag: lagAt });
@@ -76,6 +77,7 @@ function Page() {
     });
     arena.setNames(SEATS.map(who));
     effect(() => arena.receive(round.value));
+    effect(() => arena.letCheer(resultsOpen.value));
     round.value = practice.readyScreen();
     screen.show(arena);
     if (options.has("ready")) return;
@@ -86,7 +88,7 @@ function Page() {
         if (item.kind !== "over") continue;
         clearInterval(timer);
         const event = { kind: "minigameEnded", id: "hound", ranking: item.places.map((p) => p.seat) } as const;
-        setEnded({ event, startedAt: performance.now(), ms: eventMs(event) });
+        stage.value = { event, startedAt: performance.now(), ms: eventMs(event) };
       }
     }, 4);
   };
@@ -99,9 +101,10 @@ function Page() {
           view="close"
           covered={{ top: 0, right: 0, bottom: 0, left: 0 }}
           onBoard={begin}
+          onDraws={setDraws}
         />
       </div>
-      <HoundRound match={SAMPLES.start} view={view} playing={ended} drawn />
+      <HoundRound match={SAMPLES.start} view={view} playing={stage.value} drawn={draws} />
     </main>
   );
 }

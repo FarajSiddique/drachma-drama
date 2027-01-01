@@ -38,13 +38,13 @@ Strong shake and the red flash are for when you are burned, are shoved or land a
 
 - The Ready screen sits over the arena, with the heroes already in their starting spots, so you can find yourself before the countdown.
 - Once you are out, you keep the same view, and your card shows your place.
-- After the last hit the arena holds for 1 second. Results then show for 6 seconds and close by themselves, because a button would let one slow player hold up the other three.
+- After the last hit the arena holds for 1 second. The player cards stay as they were and nobody cheers yet, so nothing gives away the end. Results then show for 6 seconds and close by themselves, because a button would let one slow player hold up the other three.
 - Each row shows place, hero, player, hearts left or time survived, and prize. A tie says it was settled by a coin flip.
 - When the last person goes out, the room plays the rest at once. The picture stops at that moment instead of showing the bots jump to where they ended up.
 
 ## Without the arena
 
-In a browser that cannot draw 3D, or while the arena still loads, a bot plays for you and a note says so. The hearts, the Ready screen and the results still show.
+In a browser that cannot draw 3D, while the arena still loads, or after the graphics card stops, a bot plays for you and a note says so. The hearts, the Ready screen and the results still show.
 
 ![The Ready screen over the arena](../hound-ready.webp)
 ![Fire from the hound, and a shove](../hound-play.webp)

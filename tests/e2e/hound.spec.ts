@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Practice } from "../../src/client/dev/practice.ts";
+import { HOUND } from "../../src/shared/minigames/hound/tuning.ts";
 
 declare global {
   interface Window {
@@ -49,4 +50,31 @@ test("the arena draws every kind of attack, and the keys reach your own hero", a
   await expect(page.locator(".verdict li")).toHaveCount(4);
   await expect(page.locator(".fighter")).toHaveCount(4);
   expect(problems).toEqual([]);
+});
+
+test("a graphics card that stops mid-round says a bot plays, until the arena comes back", async ({ page }) => {
+  await page.goto("/dev/hound?seed=11");
+  await expect(page.locator(".board canvas")).toBeVisible({ timeout: 60_000 });
+  // the round has to outlast a slow computer
+  await page.evaluate(() => {
+    for (const fighter of window.practice?.state.fighters ?? []) fighter.safeUntil = Infinity;
+  });
+  const note = page.getByText("A bot plays for you, because this browser is not showing the arena.");
+  // the clock only runs once the round is on
+  const clock = page.getByRole("timer");
+  await expect(clock).not.toHaveText(String(HOUND.duration), { timeout: 30_000 });
+  await expect(note).toBeHidden();
+  const card = await page.evaluateHandle(() =>
+    document
+      .querySelector<HTMLCanvasElement>(".board canvas")
+      ?.getContext("webgl2")
+      ?.getExtension("WEBGL_lose_context"),
+  );
+  await card.evaluate((c) => c?.loseContext());
+  await expect(note).toBeVisible();
+  await card.evaluate((c) => c?.restoreContext());
+  // whatever it says, because a slow computer can also show that it is reconnecting
+  await expect(page.locator(".notice-bar")).toBeHidden();
+  // and not because the round has ended
+  await expect(clock).not.toBeEmpty();
 });
