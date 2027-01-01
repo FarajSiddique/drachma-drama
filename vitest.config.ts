@@ -9,7 +9,12 @@ export default defineConfig({
       { test: { name: "lint", include: ["lint/canary/canary.test.ts"] } },
       {
         plugins: [cloudflareTest({ config: true })],
-        test: { name: "server", include: ["tests/server/**/*.test.ts"] },
+        test: {
+          name: "server",
+          include: ["tests/server/**/*.test.ts"],
+          env: { SLOW: process.env["SLOW"] ?? "" },
+          ...(process.env["SLOW"] && { testTimeout: 30_000 }),
+        },
       },
     ],
   },
