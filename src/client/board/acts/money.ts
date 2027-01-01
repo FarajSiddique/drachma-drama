@@ -18,7 +18,7 @@ export const paid: Direct<"paid"> = (cast, { event: { from, to, amount, why }, b
   const giver = from ?? donor(before);
   if (giver === null) return ({ passes }) => (passes(0.1) ? gained(cast, to, amount) : undefined);
   // everyone pays at once here, so the camera holds still for all of them
-  return handed(cast, { giver, to, amount, robbed: why === "thief", whole: why === "fate" });
+  return handed(cast, { giver, pays: from !== null, to, amount, robbed: why === "thief", whole: why === "fate" });
 };
 
 /** A shade never holds the prize it gives away, so the event does not say who it came from. */
@@ -39,17 +39,19 @@ const spent = (cast: Cast, seat: Seat, amount: number, struck: boolean): Act => 
 
 interface Handed {
   giver: Seat;
+  /** False for a shade, whose gift was never their own money. */
+  pays: boolean;
   to: Seat;
   amount: number;
   robbed: boolean;
   whole: boolean;
 }
-function handed(cast: Cast, { giver, to, amount, robbed, whole }: Handed): Act {
+function handed(cast: Cast, { giver, pays, to, amount, robbed, whole }: Handed): Act {
   const [a, b] = [cast.at(giver, 1.3), cast.at(to, 1.3)];
   cast.camera.shot = whole ? "whole" : cast.pair(a, b);
   const height = 2 + apart(a, b) * 0.18;
   return ({ u, dt, passes }) => {
-    if (passes(0.15)) lost(cast, giver, amount);
+    if (pays && passes(0.15)) lost(cast, giver, amount);
     cast.coins.fly(a, b, part(u, 0.15, 0.85), height);
     if (robbed && u > 0.12 && u < 0.7) cast.pose(giver, "stun", dt);
     if (passes(0.72)) gained(cast, to, amount);
