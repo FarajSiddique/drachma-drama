@@ -1,4 +1,4 @@
-import { living, shrineAt, shrinesOf, worth, type MatchState } from "../../shared/board/match.ts";
+import { living, shrineAt, shrinesOf, type MatchState } from "../../shared/board/match.ts";
 import { shrineWorth } from "../../shared/board/spaces.ts";
 import type { Seat } from "../../shared/heroes.ts";
 
@@ -11,7 +11,6 @@ export interface Tally {
   money: number;
   /** Then each shrine, as it lights up. */
   shrines: readonly { space: number; worth: number; at: number }[];
-  total: number;
 }
 
 /** Everyone still in the match, from last place to first. */
@@ -32,7 +31,6 @@ export function finalCount(match: MatchState, standings: readonly Seat[]): Tally
         // the last fifth is for reading the total
         at: (i + 0.2 + (0.6 * n) / Math.max(1, owned.length - 1)) * share,
       })),
-      total: worth(match, seat),
     };
   });
 }
