@@ -58,8 +58,18 @@ const rows: [string, string][] = [
   ["  tolls warded off", count((e) => e.kind === "boonUsed" && e.boon === "ward")],
   ["  debts that needed a choice", count((e) => e.kind === "waiting" && e.phase.kind === "debt")],
   ["  temples raised", count((e) => e.kind === "raised")],
+  ["  trades offered", count((e) => e.kind === "waiting" && e.phase.kind === "trade")],
+  ["  trades made", mean((r) => madeTrades(r.events)).toFixed(2)],
   ["  minigames", count((e) => e.kind === "minigameEnded")],
 ];
+
+function isHandover(e: MatchEvent | undefined): boolean {
+  return e?.kind === "handedOver" || (e?.kind === "paid" && e.why === "trade");
+}
+/** Each one hands over the shrine that completes a set, and then goes back to the roll. */
+function madeTrades(events: readonly MatchEvent[]): number {
+  return events.filter((e, i) => e.kind === "waiting" && e.phase.kind === "roll" && isHandover(events[i - 1])).length;
+}
 
 /** How many places after the starting player the winner sits. */
 function seatOrder({ winner, end }: Result): number | undefined {

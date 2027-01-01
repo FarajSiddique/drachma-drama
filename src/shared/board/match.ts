@@ -37,7 +37,10 @@ export interface Player {
 
 /** What the match is waiting for. `actor` says whose choice it is. */
 export type Phase =
-  | { readonly kind: "roll" }
+  /** `offered` once this turn's one trade offer has been made, whatever came of it. */
+  | { readonly kind: "roll"; readonly offered: boolean }
+  /** `trade.to` has to answer. It comes from the player whose turn it is, or from their rival if it is a counter. */
+  | { readonly kind: "trade"; readonly trade: Trade }
   | { readonly kind: "buy"; readonly space: number }
   | { readonly kind: "raise"; readonly space: number }
   | { readonly kind: "toll"; readonly space: number; readonly owner: Seat; readonly amount: number }
@@ -51,9 +54,22 @@ export type Phase =
   /** Everyone from first place to last, and whether the rounds ran out or only one player was left. */
   | { readonly kind: "over"; readonly standings: readonly Seat[]; readonly by: "rounds" | "elimination" };
 
+/** An offer from one player to another. `give` is what `from` hands over, and `take` is what they want for it. */
+export interface Trade {
+  readonly from: Seat;
+  readonly to: Seat;
+  readonly give: TradeSide;
+  readonly take: TradeSide;
+}
+export interface TradeSide {
+  readonly spaces: readonly number[];
+  readonly money: number;
+}
+
 /** The seat that has to act, or null while a minigame runs and once the match is over. */
 export function actor({ phase, turn }: MatchState): Seat | null {
   if (phase.kind === "minigame" || phase.kind === "over") return null;
+  if (phase.kind === "trade") return phase.trade.to;
   return phase.kind === "gift" ? phase.shade : turn;
 }
 

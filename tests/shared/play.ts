@@ -1,4 +1,4 @@
-import { botAction } from "../../src/shared/board/bot.ts";
+import { tradingBot } from "../../src/shared/board/bot-trade.ts";
 import { shuffle, type Random } from "../../src/shared/board/chance.ts";
 import type { MatchEvent } from "../../src/shared/board/events.ts";
 import { actor, type MatchState } from "../../src/shared/board/match.ts";
@@ -20,7 +20,7 @@ export function seeded(seed: number): Random {
 /** One bot choice, or a minigame that ends in a random order. */
 export function botStep(match: MatchState, random: Random): Played {
   const seat = actor(match);
-  const action = botAction(match, random);
+  const action = tradingBot(match, random, SEATS);
   const played =
     seat === null || action === null
       ? finishMinigame(match, shuffle(SEATS, random), random)

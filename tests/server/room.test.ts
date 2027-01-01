@@ -19,6 +19,7 @@ test("creates a room that can be looked up, and rejects unknown ones", async () 
     host: null,
     players: [null, null, null, null],
     playing: false,
+    building: null,
   });
   expect((await exports.default.fetch(url("/BBBBB"))).status).toBe(404);
   expect((await exports.default.fetch(url("/nope"))).status).toBe(404);

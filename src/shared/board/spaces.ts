@@ -30,17 +30,21 @@ export function createSpaces(): Space[] {
 
 const nearest5 = (n: number): number => Math.round(n / 5) * 5;
 
+/** Whether one player owns every shrine on this shrine's side. */
+export const inFullSet = (shrine: Shrine, spaces: readonly Space[]): boolean =>
+  shrine.owner !== null &&
+  spaces.every((s) => s.kind !== "shrine" || s.side !== shrine.side || s.owner === shrine.owner);
+
 /** What a rival owes for landing on an owned shrine. `round` starts at 1. */
 export function toll(shrine: Shrine, spaces: readonly Space[], round: number): number {
   if (shrine.owner === null) return 0;
-  const set = spaces.every((s) => s.kind !== "shrine" || s.side !== shrine.side || s.owner === shrine.owner);
   return nearest5(
     shrine.price *
       ECONOMY.tollRate *
       ECONOMY.tollScale *
       (1 + ECONOMY.tollGrowth * (round - 1)) *
       (shrine.level === 2 ? ECONOMY.templeToll : 1) *
-      (set ? ECONOMY.fullSetToll : 1),
+      (inFullSet(shrine, spaces) ? ECONOMY.fullSetToll : 1),
   );
 }
 

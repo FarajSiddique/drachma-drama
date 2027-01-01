@@ -76,7 +76,7 @@ const holds = (match: MatchState, seat: Seat): readonly [string, number] => [
 /** Picks the words for whoever is choosing, or for everyone watching them. */
 const words = (seat: Seat, mine: string, theirs: string): string => (isMe(seat) ? mine : theirs);
 
-/** What the player has to choose, worded for whoever is looking. Null when there is no card, as for a roll. */
+/** What the player has to choose, worded for whoever is looking. Null for a roll, and for a trade: see `trade.tsx`. */
 export function cardFor(match: MatchState, seat: Seat): Card | null {
   const { phase } = match;
   switch (phase.kind) {
@@ -125,6 +125,7 @@ export function cardFor(match: MatchState, seat: Seat): Card | null {
     case "debt":
       return debtCard(match, seat, phase);
     case "roll":
+    case "trade":
     case "minigame":
     case "over":
       return null;

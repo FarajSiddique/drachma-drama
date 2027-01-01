@@ -6,6 +6,8 @@ async function startMatch(browser: Browser, errors: string[]): Promise<[Page, Pa
   const join = async (name: string, url: string, button: RegExp): Promise<Page> => {
     // separate contexts, because a seat is remembered per browser
     const page = await (await browser.newContext()).newPage();
+    // otherwise a button that never shows is waited for until the whole test runs out of time
+    page.setDefaultTimeout(15_000);
     page.on("pageerror", (e) => errors.push(e.message));
     // Two 3D boards are far too slow without a graphics card. The game has to work in a browser without 3D anyway.
     await page.addInitScript(() => {
@@ -96,6 +98,52 @@ test("two friends and two bots play, watch each other, reload and end the match"
   await ada.getByRole("dialog").getByRole("button", { name: "End match" }).click();
   await expect(ada.getByRole("button", { name: "Start the match" })).toBeVisible();
   await expect(ben.getByText("The host starts the match")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a trade is offered, countered and accepted, while the offer is being watched", async ({ browser }, info) => {
+  test.setTimeout(400_000);
+  const errors: string[] = [];
+  const [ada, ben] = await startMatch(browser, errors);
+  const from = await whoRolls(ada, ben);
+  const [to, fromName, toName] = from === ada ? [ben, "Ada", "Ben"] : [ada, "Ben", "Ada"];
+  const before = await money(from);
+
+  await from.keyboard.press("t");
+  const builder = from.getByRole("region", { name: "Offer a trade" });
+  await expect(to.getByText(`${fromName} is building an offer`)).toBeVisible();
+  await from.keyboard.press("Escape");
+  await expect(roll(from)).toBeVisible();
+  await from.getByRole("button", { name: /^Trade/ }).click();
+  await builder.getByRole("button", { name: new RegExp(`^${toName} \\d+$`) }).click();
+  const mine = builder.getByRole("group", { name: "You give" });
+  await mine.getByRole("slider").fill("50");
+  await mine.getByRole("button", { name: "5 more" }).click();
+  await from.screenshot({ path: info.outputPath("1-offer.png") });
+  await builder.getByRole("button", { name: `Send to ${toName}` }).click();
+
+  const offer = to.getByRole("region", { name: "Trade" });
+  await expect(offer).toContainText(`${fromName} offers you a trade`);
+  await expect(from.getByRole("region", { name: "Trade" })).toContainText(`${toName} is deciding`);
+  await expect(from.getByRole("button", { name: "Accept" })).toBeHidden();
+  await offer.getByRole("button", { name: "Counter" }).click();
+  await to
+    .getByRole("group", { name: `${fromName} gives` })
+    .getByRole("slider")
+    .fill("70");
+  await to.getByRole("button", { name: `Send to ${fromName}` }).click();
+
+  await expect(from.getByRole("heading", { name: `${toName} counters your offer` })).toBeVisible();
+  await expect(from.getByRole("button", { name: "Counter" })).toBeHidden();
+  await from.getByRole("button", { name: "Accept" }).click();
+  await expect(to.getByRole("heading", { name: `${fromName} accepted` })).toBeVisible();
+  await expect(to.locator(".feed")).toContainText(`${fromName} paid you 70`);
+  await expect(roll(from)).toBeVisible();
+  await expect(from.getByRole("button", { name: /^Trade/ })).toBeDisabled();
+
+  const after = await money(from);
+  const mineAt = fromName === "Ada" ? 0 : 1;
+  expect(Number(after[mineAt])).toBe(Number(before[mineAt]) - 70);
   expect(errors).toEqual([]);
 });
 
