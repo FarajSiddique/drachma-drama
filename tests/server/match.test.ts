@@ -219,6 +219,15 @@ test("a player offers, the rival has 30 seconds to answer, and the player gets a
   expect(ada.now.clock.closesIn - ada.now.clock.opensIn).toBe(PACE.choice);
 });
 
+test("opening the game in another tab clears the offer that was being built in the first", async () => {
+  const { code, ada, ben } = await adaToRoll();
+  const { step } = ada.now;
+  ada.send({ type: "building", step, on: true });
+  await vi.waitFor(() => expect(ben.room!.building).toBe(step));
+  await Client.join(code, "Ada", ada.token);
+  await vi.waitFor(() => expect(ben.room!.building).toBeNull());
+});
+
 test("a rival who drops has the whole 30 seconds to come back, and no bot answers for them", async () => {
   const { code, ada, ben } = await adaToRoll();
   const before = purses(ada);

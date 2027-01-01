@@ -194,6 +194,23 @@
   --fill: #2a1232;
 }
 
+/* Here the text is as small as it gets, so the card has to scroll, and the buttons stay in reach. */
+@media (max-height: 480px) {
+  .match section.card.trade:not(.results) {
+    translate: 0 -50%;
+    overflow-y: auto;
+    max-height: 100%;
+    background: var(--panel);
+  }
+  .trade .answers {
+    position: sticky;
+    bottom: -1.4em;
+    margin-bottom: -1.4em;
+    padding-bottom: 1.4em;
+    background: var(--panel);
+  }
+}
+
 /* Roll, with Trade beside it */
 .match .turn-buttons {
   position: absolute;
