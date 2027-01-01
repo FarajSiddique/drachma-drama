@@ -17,10 +17,11 @@ test.each<{ doing: Fighter["doing"]; x: number }>([
   { doing: { kind: "fall", until: 101 }, x: 3 },
 ])("a winner the round stopped during a $doing.kind stands on the floor and cheers", ({ doing, x }) => {
   const pose = vi.spyOn(Hero.prototype, "pose");
-  const fighter: Fighter = { ...houndRules.create(() => 0.5).fighters[1], doing };
+  const fighter: Fighter = { ...houndRules.create(() => 0.5).fighters[1], doing, safeUntil: 200 };
   const actor = new Actor(1, false);
   const winner = celebrating({ seat: 1, fighter, tick: 100, x: 10, z: 2 });
   actor.frame(winner, { dt: 0.016, time: 1, cheers: true }, new Effects());
   expect(pose.mock.lastCall?.[0]).toBe("cheer");
-  expect(actor.root.children[0]?.position).toMatchObject({ x, y: -0 });
+  // not blinking either, as someone just hit does
+  expect(actor.root.children[0]).toMatchObject({ visible: true, position: { x, y: -0 } });
 });

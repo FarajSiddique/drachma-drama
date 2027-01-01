@@ -38,7 +38,7 @@ export function celebrating(hero: DrawnHero): DrawnHero {
   const { fighter } = hero;
   if (isOut(fighter)) return hero;
   const back = fighter.doing.kind === "fall" ? backFrom(hero) : {};
-  return { ...hero, ...back, fighter: { ...fighter, doing: { kind: "free" } } };
+  return { ...hero, ...back, fighter: { ...fighter, doing: { kind: "free" }, safeUntil: 0 } };
 }
 export interface Picture {
   heroes: readonly DrawnHero[];
