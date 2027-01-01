@@ -186,8 +186,10 @@ test("inputs that arrive late together are used at once, and a dash among them s
   const [before, first] = all(ada, "playing").slice(at - 1);
   // until then it says how many ticks it had to play without her
   expect(before!.silent[0]).toBeGreaterThan(3);
-  expect(first).toMatchObject({ used: [4, 0, 0, 0], silent: [0, 0, 0, 0] });
-  expect(me(first!.state, ada).doing.kind).toBe("dash");
+  // the first tick uses all four. After a stall the same update has more ticks, which had nothing left to use.
+  const ticksAfter = first!.state.tick - before!.state.tick - 1;
+  expect(first).toMatchObject({ used: [4, 0, 0, 0], silent: [ticksAfter, 0, 0, 0] });
+  expect(me(first!.state, ada).dashFrom).toBeGreaterThan(me(before!.state, ada).dashFrom);
 });
 
 test("when only bots are left the rest happens at once, and the match gets the ranking", async () => {
