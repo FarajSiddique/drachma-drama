@@ -5,12 +5,12 @@ import { solid } from "./models.ts";
 
 /** How to turn each side to the front. */
 const SIDES: Record<number, V3> = {
-  1: [-Math.PI / 2, 0, 0],
+  1: [Math.PI / 2, 0, 0],
   2: [0, 0, 0],
   3: [0, -Math.PI / 2, 0],
   4: [0, Math.PI / 2, 0],
   5: [0, Math.PI, 0],
-  6: [Math.PI / 2, 0, 0],
+  6: [-Math.PI / 2, 0, 0],
 };
 
 /** A bone die, one unit wide. Hidden until it is thrown. */
