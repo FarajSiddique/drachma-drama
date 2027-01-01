@@ -10,6 +10,6 @@ while read -r _ new _ old; do
 done
 [ -z "$changed" ] && exit 0
 npm run test:slow || {
-  echo "Push stopped. A room test fails on a slow computer. Time a wait from before it can begin, not from when a message arrives. To see it again: npm run test:slow"
+  echo "Push stopped. A room test fails on a slow computer. Time a wait from before it can begin, not from when a message arrives, and expect an update to hold several ticks. To see it again: npm run test:slow"
   exit 1
 }

@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { parse } from "valibot";
 import { expect, vi } from "vitest";
 import type { Action } from "../../src/shared/board/actions.ts";
+import { TICK_RATE } from "../../src/shared/minigames/minigame.ts";
 import {
   CreatedRoom,
   type ClientMessage,
@@ -33,6 +34,7 @@ export class Client {
   /** Everything sent about minigames. */
   rounds: RoundView[] = [];
   private readonly socket: WebSocket;
+  private readonly test = test;
   private constructor(socket: WebSocket) {
     this.socket = socket;
     socket.addEventListener("message", (event) => {
@@ -42,7 +44,8 @@ export class Client {
       else if (message.type === "played") this.played.push(message);
       else if (message.type === "round") this.rounds.push(message.round);
       else [this.start, this.played] = [message, []];
-      if (SLOW) stall(announcedWait(message));
+      // rooms from earlier tests play on, and must not take time from this one
+      if (SLOW && this.test === test) stall(delayAfter(message));
     });
     socket.addEventListener("close", (event) => {
       this.closed = event.code;
@@ -87,9 +90,12 @@ const realNow = Date.now.bind(Date);
 const realTimeout = globalThis.setTimeout.bind(globalThis);
 /** The room's clock read `game` when the real one read `real`, and runs `rate` times as fast since. */
 let clock = { real: 0, game: 0, rate: 1 };
+/** Goes up with every test that controls time. */
+let test = 0;
 const gameNow = (): number => clock.game + (realNow() - clock.real) * clock.rate;
 /** Call before each test that uses `skip` or `nextAlarm`. */
 export function controlTime(): void {
+  test++;
   clock = { real: realNow(), game: realNow(), rate: 1 };
   vi.spyOn(Date, "now").mockImplementation(gameNow);
   vi.spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms = 0) =>
@@ -110,10 +116,21 @@ function announcedWait(message: ServerMessage): number {
 /**
  * For `npm run test:slow`. By the time a test hears about a wait, some of it has passed. Losing a share of it,
  * and not a fixed time, means a delay at the end never makes up for the one at the start.
+ * During a round, every update makes the next one late enough to hold at least two ticks.
  */
-function stall(wait: number): void {
+function delayAfter(message: ServerMessage): number {
+  if (message.type !== "round" || message.round.kind !== "playing") return announcedWait(message) * 0.15;
+  const { tick } = message.round.state;
+  // everyone in the room gets the same update, and one delay is enough
+  if (tick === delayedAt) return 0;
+  delayedAt = tick;
+  return 2000 / TICK_RATE;
+}
+let delayedAt = 0;
+/** Stops the test and the room together, for this much game time. */
+function stall(ms: number): void {
   if (clock.rate === 1) return;
-  const until = realNow() + (wait * 0.15) / clock.rate;
+  const until = realNow() + ms / clock.rate;
   while (realNow() < until);
 }
 /** Moves the clock forward. Timers already set still wait as long as they were going to. */
