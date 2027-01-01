@@ -26,6 +26,8 @@ Not worth a rule until it happens again.
 | Inputs that arrived late queued up, so that player stayed a tick behind. Only real Cloudflare showed it | Step 5, room rounds |
 | The room read the clock twice for one message, so a returning player got slightly under 45 seconds      | Step 5, room rounds |
 | A bulk rename changed a word in a message players see                                                   | The 3D board, PR #5 |
+| With reduced motion, numbers never went away, because the end of their CSS animation removed them       | Board, PR #8        |
+| Dice and words went off the edge of the whole-board view                                                | Board, PR #8        |
 | A browser test assumed no bot lands on a minigame before the player's first turn                        | Step 6, PR #7       |
 | A commit broke a unit test and nothing said so, because the commit hook runs no tests                   | Step 6, PR #7       |
 | A browser test waited on a round that a slow computer had already ended. `test:slow` cannot catch it    | Step 6, PR #7       |

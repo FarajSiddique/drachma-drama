@@ -1,56 +1,128 @@
 import type { MatchEvent } from "../../../shared/board/events.ts";
-import type { MatchState } from "../../../shared/board/match.ts";
-import { HEROES } from "../../../shared/heroes.ts";
+import type { FateId, MatchState, Phase } from "../../../shared/board/match.ts";
+import { eventMs, PACE } from "../../../shared/board/pace.ts";
+import { HEROES, type Seat } from "../../../shared/heroes.ts";
 import { NAMES } from "../../../shared/names.ts";
 import { FATE_TEXT } from "../../match/cards.ts";
+import { countedBy, finalCount } from "../../match/count.ts";
 import { SPACE_MARKS } from "../../match/icons.ts";
-import { isMe, who } from "../../match/people.ts";
+import { isMe, nameOf, who } from "../../match/people.ts";
+import type { Playing } from "../../match/playback.ts";
+import { landsAt, toldAt } from "../../match/timing.ts";
 import { Die, Face, Icon } from "./icon.tsx";
+import { useReached, useShare } from "./reached.ts";
+
+type DuelEvent = Extract<MatchEvent, { kind: "duel" }>;
+
+interface Props {
+  playing: Playing | null;
+  match: MatchState;
+  /** Whether the board shows it too. Without 3D, these cards are all there is to see. */
+  drawn: boolean;
+}
 
 /** The big moments, shown to everyone in the middle of the board. Nothing here needs an answer. */
-export function Spotlight({ event, match }: { event: MatchEvent | null; match: MatchState }) {
-  if (event === null) return match.phase.kind === "minigame" ? <Intro name={NAMES.minigames[match.phase.id]} /> : null;
+export function Spotlight({ playing, match, drawn }: Props) {
+  const told = useReached(playing, playing ? toldAt(playing.event) : 0);
+  if (!playing) return match.phase.kind === "minigame" ? <Intro name={NAMES.minigames[match.phase.id]} /> : null;
+  const { event } = playing;
   switch (event.kind) {
-    case "rolled":
-      return (
-        <div class="spotlight dice">
-          {event.dice.map((d, i) => (
-            <Die key={i} value={d} />
-          ))}
-          {event.bonus > 0 && <b>+{event.bonus}</b>}
-        </div>
-      );
     case "fate":
-      return (
-        <div class="spotlight card" style={{ "--c": SPACE_MARKS.fate.color }}>
-          <div class="sigil">
-            <Icon glyph="fates" />
-          </div>
-          <h2>{NAMES.fates[event.card]}</h2>
-          <p>{FATE_TEXT[event.card]}</p>
-        </div>
-      );
+      return <Fate card={event.card} />;
+    case "waiting":
+      return <Next phase={event.phase} {...{ playing, match, told }} />;
+    case "rolled":
+      return drawn ? null : <Dice roll={event} />;
     case "duel":
-      return <Duel duel={event} />;
+      if (!drawn) return <Duel duel={event} {...{ playing, told }} />;
+      return told ? <Caption title={duelResult(event)} color={HEROES[event.winner].color} /> : null;
     case "eliminated":
-      return (
-        <div class="spotlight card" style={{ "--c": "#8dffb0" }}>
-          <Face seat={event.seat} />
-          <h2>{who(event.seat)} went out</h2>
-          <p>
-            {isMe(event.seat)
-              ? "You are a shade now. You cannot win, but you still play minigames, and choose who gets your prize."
-              : "They are a shade now. They cannot win, but they still play minigames."}
-          </p>
-        </div>
-      );
+      if (!drawn) return <Out seat={event.seat} />;
+      return told ? <Caption title={outTitle(event.seat)} text={shadeText(event.seat)} color={SHADE} /> : null;
     default:
       return null;
   }
 }
 
+const Dice = ({ roll: { dice, bonus } }: { roll: Extract<MatchEvent, { kind: "rolled" }> }) => (
+  <div class="spotlight dice">
+    {dice.map((d, i) => (
+      <Die key={i} value={d} />
+    ))}
+    {bonus > 0 && <b>+{bonus}</b>}
+  </div>
+);
+
+const Fate = ({ card }: { card: FateId }) => (
+  <div class="spotlight card" style={{ "--c": SPACE_MARKS.fate.color }}>
+    <div class="sigil">
+      <Icon glyph="fates" />
+    </div>
+    <h2>{NAMES.fates[card]}</h2>
+    <p>{FATE_TEXT[card]}</p>
+  </div>
+);
+
+const SHADE = "#8dffb0";
+const Out = ({ seat }: { seat: Seat }) => (
+  <div class="spotlight card" style={{ "--c": SHADE }}>
+    <Face seat={seat} />
+    <h2>{outTitle(seat)}</h2>
+    <p>{shadeText(seat)}</p>
+  </div>
+);
+const outTitle = (seat: Seat): string => `${who(seat)} went out`;
+
+/** Below the action, so the board stays in view. */
+const Caption = ({ title, text, color }: { title: string; text?: string; color: string }) => (
+  <div class="spotlight caption" style={{ "--c": color }}>
+    <h2>{title}</h2>
+    {text && <p>{text}</p>}
+  </div>
+);
+
+const shadeText = (seat: Seat): string =>
+  isMe(seat)
+    ? "You are a shade now. You cannot win, but you still play minigames, and choose who gets your prize."
+    : "They are a shade now. They cannot win, but they still play minigames.";
+const duelResult = ({ winner }: DuelEvent): string =>
+  isMe(winner) ? "You win the duel" : `${who(winner)} wins the duel`;
+
+/** On the way into a minigame, or to the end of the match. */
+function Next({ phase, playing, match, told }: { phase: Phase; playing: Playing; match: MatchState; told: boolean }) {
+  if (phase.kind === "minigame") return told ? <Caption title={NAMES.minigames[phase.id]} color="#ffb13c" /> : null;
+  if (phase.kind !== "over") return null;
+  const [winner] = phase.standings;
+  if (told && winner !== undefined) {
+    return <Caption title={isMe(winner) ? "You win" : `${nameOf(winner)} wins`} color={HEROES[winner].color} />;
+  }
+  return phase.by === "rounds" ? <Count match={match} standings={phase.standings} playing={playing} /> : null;
+}
+
+const COUNTING = PACE.count / (PACE.count + PACE.winner);
+
+/** Everyone's money and shrines adding up, from last place to first. */
+function Count({ match, standings, playing }: { match: MatchState; standings: readonly Seat[]; playing: Playing }) {
+  const u = useShare(playing) / COUNTING;
+  return (
+    <ol class="spotlight tally" aria-label="Final count">
+      {finalCount(match, standings).map((tally) => {
+        const { seat, from, to } = tally;
+        return (
+          <li key={seat} class={u < from ? "later" : u < to ? "now" : ""} style={{ "--c": HEROES[seat].color }}>
+            <Face seat={seat} />
+            <b>{who(seat)}</b>
+            <strong>{countedBy(tally, u)}</strong>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Only while the arena has nothing to show yet. It waits a moment, because the round usually starts at once. */
 const Intro = ({ name }: { name: string }) => (
-  <div class="spotlight card" style={{ "--c": "#fff1d8" }}>
+  <div class="spotlight card late" style={{ "--c": "#fff1d8" }}>
     <div class="sigil">
       <Icon glyph="wreath" />
     </div>
@@ -59,18 +131,21 @@ const Intro = ({ name }: { name: string }) => (
   </div>
 );
 
-function Duel({ duel }: { duel: Extract<MatchEvent, { kind: "duel" }> }) {
-  const last = duel.rolls.at(-1) ?? [1, 1];
-  const ties = duel.rolls.length - 1;
+/** For browsers without 3D. Each pair of dice shows when the others see it land. */
+function Duel({ duel, playing, told }: { duel: DuelEvent; playing: Playing; told: boolean }) {
+  const ms = useShare(playing) * eventMs(duel);
+  const landed = duel.rolls.filter((_, n) => ms >= landsAt(n));
+  const [left, right] = landed.at(-1) ?? [null, null];
+  const tied = landed.length > 0 && landed.length < duel.rolls.length;
   const sides = [
-    { seat: duel.challenger, die: last[0], bonus: duel.bonus[0] },
-    { seat: duel.owner, die: last[1], bonus: duel.bonus[1] },
+    { seat: duel.challenger, die: left, bonus: duel.bonus[0] },
+    { seat: duel.owner, die: right, bonus: duel.bonus[1] },
   ];
   return (
-    <div class="spotlight card" style={{ "--c": HEROES[duel.winner].color }}>
+    <div class="spotlight card" style={{ "--c": told ? HEROES[duel.winner].color : undefined }}>
       <div class="duel">
         {sides.map(({ seat, die, bonus }) => (
-          <figure key={seat} class={seat === duel.winner ? "won" : ""}>
+          <figure key={seat} class={told && seat !== duel.winner ? "lost" : ""}>
             <Face seat={seat} />
             <Die value={die} />
             <figcaption>
@@ -80,8 +155,7 @@ function Duel({ duel }: { duel: Extract<MatchEvent, { kind: "duel" }> }) {
           </figure>
         ))}
       </div>
-      <h2>{isMe(duel.winner) ? "You win the duel" : `${who(duel.winner)} wins the duel`}</h2>
-      {ties > 0 && <p>{ties === 1 ? "After a tie" : `After ${ties} ties`}</p>}
+      <h2>{told ? duelResult(duel) : tied ? "A tie" : "A duel"}</h2>
     </div>
   );
 }

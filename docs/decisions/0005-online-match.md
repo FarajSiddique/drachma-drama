@@ -44,7 +44,3 @@ A laptop that loses its network without closing the connection can look connecte
 ## Creating a room
 
 The first rooms after a first deploy can fail inside Cloudflare. Creating one is tried up to five times with a new code each time, because a failed try may still have made its room.
-
-## Until the other steps land
-
-- Heroes move from space to space without walking, until turns are animated.

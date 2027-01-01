@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import type { Action } from "../../../shared/board/actions.ts";
 import { ECONOMY } from "../../../shared/board/economy.ts";
-import { actor, type MatchState } from "../../../shared/board/match.ts";
+import { actor, type MatchState, type Phase } from "../../../shared/board/match.ts";
 import { HEROES, type Seat } from "../../../shared/heroes.ts";
 import type { RoomView } from "../../../shared/protocol.ts";
 import type { Board } from "../../board/board.ts";
 import type { ViewName } from "../../board/camera.ts";
 import { cardFor, type Card } from "../../match/cards.ts";
 import { isMe, nameOf, possessive, who, whom } from "../../match/people.ts";
-import { feed, open, pick, stage } from "../../match/playback.ts";
+import { feed, open, pick, stage, type Playing } from "../../match/playback.ts";
 import { act, send } from "../../net/connection.ts";
 import { mySeat } from "../../net/room.ts";
 import { useArena } from "../hound/arena.ts";
@@ -50,13 +50,20 @@ export function Match({ match, view, onLeave }: { match: MatchState; view: RoomV
   const host = view.host === mySeat.value;
   const standings = phase.kind === "over" && open.value ? phase.standings : null;
   const [board, setBoard] = useState<Board | null>(null);
+  const [draws, setDraws] = useState(false);
   const inArena = phase.kind === "minigame" && roundIsOn.value;
-  const drawn = useArena(board, inArena);
+  const hasArena = useArena(board, inArena);
 
   return (
     <main class={inArena ? "match in-arena" : "match"}>
       <h1 class="sr-only">Room {view.code}</h1>
-      <MatchBoard match={match} playing={stage.value} view={camera} hidden={inArena} onBoard={setBoard} />
+      <MatchBoard
+        {...{ match, view: camera }}
+        playing={stage.value}
+        hidden={inArena}
+        onBoard={setBoard}
+        onDraws={setDraws}
+      />
       <Menu
         host={host && !standings}
         camera={inArena ? null : camera}
@@ -65,9 +72,9 @@ export function Match({ match, view, onLeave }: { match: MatchState; view: RoomV
         onLeave={onLeave}
       />
       {inArena ? (
-        <HoundRound match={match} view={view} playing={stage.value} drawn={drawn} />
+        <HoundRound match={match} view={view} playing={stage.value} drawn={draws && hasArena} />
       ) : (
-        <Turn {...{ match, view, standings }} onLobby={host ? toLobby : null} />
+        <Turn {...{ match, view, standings }} drawn={draws} onLobby={host ? toLobby : null} />
       )}
     </main>
   );
@@ -78,30 +85,32 @@ interface TurnProps {
   view: RoomView;
   /** Everyone from first place to last, once the match is over. */
   standings: readonly Seat[] | null;
+  /** Whether the board is drawn right now, so nothing else has to tell what it shows. */
+  drawn: boolean;
   onLobby: (() => void) | null;
 }
 /** Everything around the board: who is playing, what is happening, and the choice to make. */
-function Turn({ match, view, standings, onLobby }: TurnProps) {
+function Turn({ match, view, standings, drawn, onLobby }: TurnProps) {
   const choice = choosing(match, view);
   return (
     <>
       <Players
         match={match}
         view={view}
-        active={standings ? null : (actor(match) ?? match.turn)}
+        active={coming(match, stage.value) === "over" ? null : (actor(match) ?? match.turn)}
         closesAt={choice?.closesAt ?? null}
       />
       <header class="top">
         <p>
           Round {match.round} of {ECONOMY.rounds}
         </p>
-        <h2 aria-live="polite">{banner(match, choice?.card ?? null)}</h2>
+        <h2 aria-live="polite">{banner(match, choice?.card ?? null, stage.value)}</h2>
       </header>
       <Feed />
       {standings ? (
         <Results match={match} standings={standings} onLobby={onLobby} />
       ) : (
-        <Spotlight event={stage.value?.event ?? null} match={match} />
+        <Spotlight playing={stage.value} match={match} drawn={drawn} />
       )}
       {choice && <Answer choice={choice} match={match} />}
     </>
@@ -145,8 +154,14 @@ const Feed = () => (
   </ul>
 );
 
-function banner(match: MatchState, card: Card | null): string {
-  if (match.phase.kind === "over") return "The match is over";
+/** What the match is waiting for, or already on its way to. */
+const coming = ({ phase }: MatchState, playing: Playing | null): Phase["kind"] =>
+  playing?.event.kind === "waiting" ? playing.event.phase.kind : phase.kind;
+
+function banner(match: MatchState, card: Card | null, playing: Playing | null): string {
+  const next = coming(match, playing);
+  if (next === "over") return "The match is over";
+  if (next === "minigame") return "Minigame";
   const seat = actor(match);
   if (seat === null) return "Minigame";
   if (isMe(seat)) return "Your turn";

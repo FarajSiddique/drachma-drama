@@ -18,17 +18,25 @@ const SHADE_SPOTS: readonly V3[] = [
   [1.8, -0.35, 2.3],
 ];
 
-/** Where a hero stands. Whoever's turn it is gets the middle of the space, and the others stand around them. */
+/** Whoever the board is about: the player whose turn it is, and in the end the winner. */
+export const lead = ({ phase, turn }: MatchState): Seat =>
+  phase.kind === "over" ? (phase.standings[0] ?? turn) : turn;
+
+/** The winner finishes at the gate, on space 0. */
+const spaceOf = (match: MatchState, seat: Seat): number =>
+  match.phase.kind === "over" && seat === lead(match) ? 0 : match.players[seat].at;
+
+/** Where a hero stands. The lead gets the middle of the space, and the others stand around them. */
 export function place(match: MatchState, seat: Seat): Place {
   const out = match.shades.indexOf(seat);
   if (out >= 0) {
     const at = item(SHADE_SPOTS, out);
     return { at, turn: at[0] * -0.06 };
   }
-  const space = match.players[seat].at;
-  const crowded = SEATS.some((s) => s !== seat && !match.shades.includes(s) && match.players[s].at === space);
+  const space = spaceOf(match, seat);
+  const crowded = SEATS.some((s) => s !== seat && !match.shades.includes(s) && spaceOf(match, s) === space);
   let at = item(SPOTS, space);
-  if (crowded && match.turn !== seat) {
+  if (crowded && lead(match) !== seat) {
     const a = Math.PI + ((seat - 0.4) / 2.6) * Math.PI;
     at = [at[0] + Math.cos(a) * 1.25, at[1], at[2] + Math.sin(a) * 0.95];
   }
