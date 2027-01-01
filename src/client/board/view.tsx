@@ -36,7 +36,7 @@ interface Props {
   covered: Covered;
   /** A space number, or null when the pointer is on none. */
   onHover?: (space: number | null) => void;
-  /** Hands over the board once it draws. Null when it is gone again. */
+  /** Hands over the board once it draws. Null when it is gone, or while the graphics card has stopped. */
   onBoard?: (board: Board | null) => void;
 }
 type Status = "loading" | "ready" | "failed" | "unsupported" | "lost";
@@ -63,8 +63,13 @@ export function BoardView({ match, playing = null, you, view, covered, onHover, 
       close = opened.close;
       const canvas = opened.board.screen.renderer.domElement;
       // the graphics card can drop the picture, for example when it restarts, and usually gives it back
-      canvas.addEventListener("webglcontextlost", () => !left && setStatus("lost"));
-      canvas.addEventListener("webglcontextrestored", () => !left && setStatus("ready"));
+      const draws = (on: boolean): void => {
+        if (left) return;
+        setStatus(on ? "ready" : "lost");
+        latestRef.current.onBoard?.(on ? opened.board : null);
+      };
+      canvas.addEventListener("webglcontextlost", () => draws(false));
+      canvas.addEventListener("webglcontextrestored", () => draws(true));
       opened.board.onHover = (space) => latestRef.current.onHover?.(space);
       setBoard(opened.board);
       latestRef.current.onBoard?.(opened.board);
