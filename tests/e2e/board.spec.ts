@@ -14,7 +14,7 @@ test.setTimeout(120_000);
 
 // the files themselves, not the modules that hold their addresses
 const MODELS = /\.glb$/;
-const ready = (page: Page) => page.waitForFunction(() => Boolean(window.board));
+const ready = (page: Page) => page.waitForFunction(() => Boolean(window.board), undefined, { timeout: 30_000 });
 
 test("every sample match draws, and closing the board frees the graphics card", async ({ page }) => {
   const problems: string[] = [];
