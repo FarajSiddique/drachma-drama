@@ -1,6 +1,15 @@
 import { TICK_RATE, ticks, type Input } from "../minigame.ts";
 import { SEATS } from "../../heroes.ts";
-import { distance, edge, isStanding, isUntouchable, type Fighter, type Fighters, type HoundEvent } from "./state.ts";
+import {
+  distance,
+  edge,
+  isStanding,
+  isUntouchable,
+  type Fighter,
+  type Fighters,
+  type HoundEvent,
+  type Spot,
+} from "./state.ts";
 import { HOUND } from "./tuning.ts";
 
 const { arena, body, burn, dash, drag, fall, shove, strike, walk } = HOUND;
@@ -133,10 +142,12 @@ export function holdAtEdge(f: Fighter, tick: number): boolean {
   return false;
 }
 
+/** Where someone who fell off here comes back. */
+export const backFrom = ({ x }: Spot): Spot => ({ x: x * 0.3, z: arena.middle + 1 });
+
 /** A fall always costs a heart, even right after a burn. */
 function climbBack(f: Fighter, tick: number): void {
-  f.x *= 0.3;
-  f.z = arena.middle + 1;
+  Object.assign(f, backFrom(f));
   f.kx = 0;
   f.kz = 0;
   f.doing = { kind: "free" };

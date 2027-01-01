@@ -1,4 +1,5 @@
 import { SEATS, type Seat } from "../../shared/heroes.ts";
+import { backFrom } from "../../shared/minigames/hound/fighters.ts";
 import {
   isOut,
   type Attack,
@@ -28,6 +29,16 @@ export interface DrawnHero extends Spot {
   fighter: Fighter;
   /** The time on this hero's clock. Everything in `fighter` that is a tick is compared with it. */
   tick: number;
+}
+/**
+ * The winner once the results show. The round can have stopped while they were falling or halfway through a swing, and
+ * they won after that.
+ */
+export function celebrating(hero: DrawnHero): DrawnHero {
+  const { fighter } = hero;
+  if (isOut(fighter)) return hero;
+  const back = fighter.doing.kind === "fall" ? backFrom(hero) : {};
+  return { ...hero, ...back, fighter: { ...fighter, doing: { kind: "free" } } };
 }
 export interface Picture {
   heroes: readonly DrawnHero[];

@@ -11,7 +11,7 @@ import { Attacks } from "./attacks.ts";
 import { Controls } from "./controls.ts";
 import { Labels } from "./labels.ts";
 import { scenery, theHound } from "./place.ts";
-import { Session, type DrawnHero, type Picture } from "./session.ts";
+import { celebrating, Session, type DrawnHero, type Picture } from "./session.ts";
 import { aim } from "./view.ts";
 
 /** How much a hit shakes and reddens the screen of someone who was part of it. */
@@ -103,11 +103,13 @@ export class Arena implements View {
     this.effects.frame(dt);
   }
 
-  private draw({ heroes, attacks, tick, events, winner }: Picture, dt: number, time: number): void {
+  private draw({ heroes: last, attacks, tick, events, winner }: Picture, dt: number, time: number): void {
+    const cheers = (seat: Seat): boolean => this.mayCheer && winner === seat;
+    const heroes = last.map((hero) => (cheers(hero.seat) ? celebrating(hero) : hero));
     this.attacks.frame(attacks, tick, dt, this.effects, this.stage);
     for (const { seat, actor } of this.actors) {
       const drawn = heroes[seat];
-      if (drawn) actor.frame(drawn, { dt, time, cheers: this.mayCheer && winner === seat }, this.effects);
+      if (drawn) actor.frame(drawn, { dt, time, cheers: cheers(seat) }, this.effects);
     }
     for (const event of events) this.hit(event, heroes);
     this.labels.frame(

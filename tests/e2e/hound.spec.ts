@@ -73,6 +73,7 @@ test("a graphics card that stops mid-round says a bot plays, until the arena com
   await card.evaluate((c) => c?.loseContext());
   await expect(note).toBeVisible();
   await card.evaluate((c) => c?.restoreContext());
+  await expect(page.getByRole("alert")).toBeHidden();
   await expect(note).toBeHidden();
   // and not because the round has ended
   await expect(clock).not.toBeEmpty();
