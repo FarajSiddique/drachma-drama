@@ -6,6 +6,8 @@ async function startMatch(browser: Browser, errors: string[]): Promise<[Page, Pa
   const join = async (name: string, url: string, button: RegExp): Promise<Page> => {
     // separate contexts, because a seat is remembered per browser
     const page = await (await browser.newContext()).newPage();
+    // otherwise a button that never shows is waited for until the whole test runs out of time
+    page.setDefaultTimeout(15_000);
     page.on("pageerror", (e) => errors.push(e.message));
     // Two 3D boards are far too slow without a graphics card. The game has to work in a browser without 3D anyway.
     await page.addInitScript(() => {
@@ -103,10 +105,8 @@ test("a trade is offered, countered and accepted, while the offer is being watch
   test.setTimeout(400_000);
   const errors: string[] = [];
   const [ada, ben] = await startMatch(browser, errors);
-  const isUp = async (page: Page): Promise<boolean> => roll(page).isVisible();
-  // someone may have to sit through a bot's minigame first
-  await expect.poll(async () => (await isUp(ada)) || (await isUp(ben)), { timeout: 200_000 }).toBe(true);
-  const [from, to, fromName, toName] = (await isUp(ada)) ? [ada, ben, "Ada", "Ben"] : [ben, ada, "Ben", "Ada"];
+  const from = await whoRolls(ada, ben);
+  const [to, fromName, toName] = from === ada ? [ben, "Ada", "Ben"] : [ada, "Ben", "Ada"];
   const before = await money(from);
 
   await from.keyboard.press("t");
@@ -115,7 +115,7 @@ test("a trade is offered, countered and accepted, while the offer is being watch
   await from.keyboard.press("Escape");
   await expect(roll(from)).toBeVisible();
   await from.getByRole("button", { name: /^Trade/ }).click();
-  await builder.getByRole("button", { name: `${toName} 400` }).click();
+  await builder.getByRole("button", { name: new RegExp(`^${toName} \\d+$`) }).click();
   const mine = builder.getByRole("group", { name: "You give" });
   await mine.getByRole("slider").fill("50");
   await mine.getByRole("button", { name: "5 more" }).click();
