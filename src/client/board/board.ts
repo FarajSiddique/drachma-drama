@@ -24,8 +24,8 @@ import { Words } from "./words.ts";
 function sweeps({ event }: Playing): boolean {
   return event.kind === "minigameEnded" || (event.kind === "waiting" && event.phase.kind === "minigame");
 }
-/** The arena opens with the room's first message about the round, which can be late. */
-const ARENA_WAIT = 1500;
+/** The arena opens with the room's first message about the round, which can be late. So can this computer be. */
+const SWAP_WAIT = 1500;
 /** The very first choice of a match, before anyone has moved. */
 const isNew = ({ round, turn, starter, phase, players }: MatchState): boolean =>
   round === 1 && turn === starter && phase.kind === "roll" && players.every((p) => p.at === 0);
@@ -56,6 +56,7 @@ export class Board implements View {
     this.hover = new Hover(screen.renderer.domElement, match.spaces);
     this.stage.scene.add(...scenery(), this.hound.root, this.turnRing, this.hover.highlight, ...this.cast.objects);
     this.show(match);
+    this.camera.drifts = !calm.matches;
     if (isNew(match)) this.camera.arrive();
   }
 
@@ -96,7 +97,8 @@ export class Board implements View {
     // a screen that is skipping to the present has nothing to hide
     if (playing && playing.ms > 0 && sweeps(playing)) {
       const { event, startedAt, ms } = playing;
-      const waits = event.kind === "waiting" ? ARENA_WAIT : 0;
+      // without an arena, nothing takes its place on the way out
+      const waits = event.kind === "waiting" || !this.onScreen ? SWAP_WAIT : 0;
       this.screen.sweep({ coversAt: startedAt + ms, half: (PACE.sweep / 2) * (ms / eventMs(event)), waits });
     } else this.screen.stopSweep();
   }
