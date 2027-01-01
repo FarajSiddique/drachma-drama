@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import type { Action } from "../../../shared/board/actions.ts";
 import type { MatchState } from "../../../shared/board/match.ts";
+import { choiceMs } from "../../../shared/board/pace.ts";
 import { settlesDebt } from "../../../shared/board/rules.ts";
 import { HEROES, type Seat } from "../../../shared/heroes.ts";
 import type { Card, Option } from "../../match/cards.ts";
@@ -47,7 +48,7 @@ export function ChoiceCard({ card, match, seat, picked, closesAt, onPick }: Prop
         <p class="who">
           <Face seat={seat} />
           {picked ? `${nameOf(seat)} has chosen` : `${nameOf(seat)} is choosing`}
-          {closesAt !== null && <Clock closesAt={closesAt} />}
+          {closesAt !== null && <Clock closesAt={closesAt} total={choiceMs(match.phase)} />}
         </p>
       )}
       <h2>{card.title}</h2>

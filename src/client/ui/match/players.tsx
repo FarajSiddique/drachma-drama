@@ -1,4 +1,5 @@
 import { shrinesOf, shrineAt, worth, type MatchState } from "../../../shared/board/match.ts";
+import { choiceMs } from "../../../shared/board/pace.ts";
 import { shrineWorth } from "../../../shared/board/spaces.ts";
 import { HEROES, SEATS, type Seat } from "../../../shared/heroes.ts";
 import { NAMES } from "../../../shared/names.ts";
@@ -7,6 +8,7 @@ import { godOf } from "../../match/cards.ts";
 import { BOON_MARKS } from "../../match/icons.ts";
 import { who } from "../../match/people.ts";
 import { shrineName } from "../../match/story.ts";
+import type { Choosing } from "./answer.tsx";
 import { Clock } from "./clock.tsx";
 import { Face, Icon } from "./icon.tsx";
 
@@ -15,10 +17,11 @@ interface Props {
   view: RoomView;
   /** Whose turn it is, or null once the match is over. */
   active: Seat | null;
-  closesAt: number | null;
+  /** During a trade, whoever has to choose can be a rival of `active`. */
+  choice: Choosing | null;
 }
 
-export function Players({ match, view, active, closesAt }: Props) {
+export function Players({ match, view, active, choice }: Props) {
   return (
     <ul class="players" aria-label="Players">
       {SEATS.map((seat) => {
@@ -49,7 +52,9 @@ export function Players({ match, view, active, closesAt }: Props) {
                 ))}
               </span>
             )}
-            {seat === active && closesAt !== null && <Clock closesAt={closesAt} />}
+            {seat === choice?.seat && choice.closesAt !== null && (
+              <Clock closesAt={choice.closesAt} total={choiceMs(match.phase)} />
+            )}
             <Holdings match={match} seat={seat} />
           </li>
         );

@@ -9,15 +9,20 @@ import type { Phase } from "./match.ts";
 export const PACE = {
   /** From the start button to the first turn. */
   start: 2000,
-  /** A player's time for one choice. */
+  /** A player's time for one choice. `choiceMs` says which of these two applies. */
   choice: 45_000,
+  /** The same for a trade. It is shorter because it is not their turn, and three people are waiting. */
+  answer: 30_000,
   /** How long a player can be gone before a bot covers for them. */
   cover: 10_000,
   /** A bot waits this long, so everyone can read what it was offered. */
   botRoll: 500,
   botChoice: 1500,
+  botAnswer: 2000,
   /** The option someone picked stays lit this long before it happens. */
   pick: 1000,
+  /** The answer to a trade stays longer, because there is a whole deal to read. */
+  answered: 2000,
   /** Into a minigame: the hound roars, then fire sweeps across the screen. */
   minigameIntro: 2500,
   /** The minigame starts after this long, even if someone is not ready. */
@@ -59,6 +64,7 @@ const PAID: Record<PaidFor, number> = {
   shrine: 300,
   temple: 300,
   toll: 1000,
+  trade: 1000,
   duel: 1000,
   thief: 1500,
   fate: 700,
@@ -89,11 +95,20 @@ function waitingMs(phase: Phase): number {
   return phase.by === "rounds" ? PACE.count + PACE.winner : PACE.winner;
 }
 
-/** A roll has no card, so there is nothing to light up. */
-export const pickMs = (action: Action): number => (action.kind === "roll" ? 0 : PACE.pick);
+/** A roll or a new offer has no card yet, so there is nothing to light up. */
+export function pickMs({ kind }: Action): number {
+  if (kind === "roll" || kind === "offer") return 0;
+  return kind === "accept" || kind === "decline" ? PACE.answered : PACE.pick;
+}
 
 export function playedMs(action: Action | null, events: readonly MatchEvent[]): number {
   return events.reduce((sum, e) => sum + eventMs(e), action ? pickMs(action) : 0);
 }
 
-export const botMs = (phase: Phase): number => (phase.kind === "roll" ? PACE.botRoll : PACE.botChoice);
+export function botMs({ kind }: Phase): number {
+  if (kind === "trade") return PACE.botAnswer;
+  return kind === "roll" ? PACE.botRoll : PACE.botChoice;
+}
+
+/** A player's time for this choice. */
+export const choiceMs = ({ kind }: Phase): number => (kind === "trade" ? PACE.answer : PACE.choice);
