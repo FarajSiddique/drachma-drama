@@ -104,9 +104,10 @@ const highlighted = (match: MatchState): Seat =>
 
 function banner(match: MatchState, choice: Choosing | null, building: boolean): string {
   if (match.phase.kind === "over") return "The match is over";
-  const seat = actor(match);
+  const trade = match.phase.kind === "trade" && choice !== null;
+  // an answered trade is still the phase while the shrines change hands
+  const seat = match.phase.kind === "trade" && !trade ? match.turn : actor(match);
   if (seat === null) return "Minigame";
-  const trade = match.phase.kind === "trade";
   if (isMe(seat)) return trade ? "Your answer" : "Your turn";
   if (building) return `${nameOf(seat)} is building ${trade ? "a counter" : "an offer"}`;
   return choice && match.phase.kind !== "roll" ? `${nameOf(seat)} is deciding` : `${possessive(nameOf(seat))} turn`;
