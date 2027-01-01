@@ -61,6 +61,8 @@ function crowned(cast: Cast, winner: Seat, before: MatchState, after: MatchState
   return (u, { dt }) => {
     if (!started) {
       started = true;
+      // the last shrine can still be mid-hop
+      for (const { building } of cast.spaces) building?.scale.setScalar(1);
       cast.camera.shot = closeOn(to.at, 0.8);
       cast.stand = (seat) => place(after, seat);
     }
