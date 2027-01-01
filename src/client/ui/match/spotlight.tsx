@@ -1,7 +1,6 @@
-import { useEffect, useState } from "preact/hooks";
 import type { MatchEvent } from "../../../shared/board/events.ts";
 import type { FateId, MatchState, Phase } from "../../../shared/board/match.ts";
-import { PACE } from "../../../shared/board/pace.ts";
+import { eventMs, PACE } from "../../../shared/board/pace.ts";
 import { HEROES, type Seat } from "../../../shared/heroes.ts";
 import { NAMES } from "../../../shared/names.ts";
 import { FATE_TEXT } from "../../match/cards.ts";
@@ -9,9 +8,9 @@ import { countedBy, finalCount } from "../../match/count.ts";
 import { SPACE_MARKS } from "../../match/icons.ts";
 import { isMe, nameOf, who } from "../../match/people.ts";
 import type { Playing } from "../../match/playback.ts";
-import { toldAt } from "../../match/timing.ts";
+import { landsAt, toldAt } from "../../match/timing.ts";
 import { Die, Face, Icon } from "./icon.tsx";
-import { useReached } from "./reached.ts";
+import { useReached, useShare } from "./reached.ts";
 
 type DuelEvent = Extract<MatchEvent, { kind: "duel" }>;
 
@@ -35,7 +34,7 @@ export function Spotlight({ playing, match, drawn }: Props) {
     case "rolled":
       return drawn ? null : <Dice roll={event} />;
     case "duel":
-      if (!drawn) return <Duel duel={event} told={told} />;
+      if (!drawn) return <Duel duel={event} {...{ playing, told }} />;
       return told ? <Caption title={duelResult(event)} color={HEROES[event.winner].color} /> : null;
     case "eliminated":
       if (!drawn) return <Out seat={event.seat} />;
@@ -104,12 +103,7 @@ const COUNTING = PACE.count / (PACE.count + PACE.winner);
 
 /** Everyone's money and shrines adding up, from last place to first. */
 function Count({ match, standings, playing }: { match: MatchState; standings: readonly Seat[]; playing: Playing }) {
-  const [u, setU] = useState(0);
-  useEffect(() => {
-    const tick = (): void => setU((performance.now() - playing.startedAt) / playing.ms / COUNTING);
-    const timer = setInterval(tick, 50);
-    return () => clearInterval(timer);
-  }, [playing]);
+  const u = useShare(playing) / COUNTING;
   return (
     <ol class="spotlight count" aria-label="Final count">
       {finalCount(match, standings).map((tally) => {
@@ -137,13 +131,15 @@ const Intro = ({ name }: { name: string }) => (
   </div>
 );
 
-/** For browsers without 3D. It keeps quiet about who wins until `told`. */
-function Duel({ duel, told }: { duel: DuelEvent; told: boolean }) {
-  const last = duel.rolls.at(-1) ?? [1, 1];
-  const ties = duel.rolls.length - 1;
+/** For browsers without 3D. Each pair of dice shows when the others see it land. */
+function Duel({ duel, playing, told }: { duel: DuelEvent; playing: Playing; told: boolean }) {
+  const ms = useShare(playing) * eventMs(duel);
+  const landed = duel.rolls.filter((_, n) => ms >= landsAt(n));
+  const [left, right] = landed.at(-1) ?? [null, null];
+  const tied = landed.length > 0 && landed.length < duel.rolls.length;
   const sides = [
-    { seat: duel.challenger, die: last[0], bonus: duel.bonus[0] },
-    { seat: duel.owner, die: last[1], bonus: duel.bonus[1] },
+    { seat: duel.challenger, die: left, bonus: duel.bonus[0] },
+    { seat: duel.owner, die: right, bonus: duel.bonus[1] },
   ];
   return (
     <div class="spotlight card" style={{ "--c": told ? HEROES[duel.winner].color : undefined }}>
@@ -159,8 +155,7 @@ function Duel({ duel, told }: { duel: DuelEvent; told: boolean }) {
           </figure>
         ))}
       </div>
-      <h2>{told ? duelResult(duel) : "A duel"}</h2>
-      {ties > 0 && <p>{ties === 1 ? "After a tie" : `After ${ties} ties`}</p>}
+      <h2>{told ? duelResult(duel) : tied ? "A tie" : "A duel"}</h2>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { eventMs, PACE } from "../../../shared/board/pace.ts";
 import type { Seat } from "../../../shared/heroes.ts";
-import { blowAt, DUEL } from "../../match/timing.ts";
+import { blowAt, DUEL, landsAt } from "../../match/timing.ts";
 import { clamp, item, leap, lerp, part, smooth, turnTo, type V3 } from "../../scene/math.ts";
 import type { Cast } from "../cast.ts";
 import { closeOn } from "../camera.ts";
@@ -8,9 +8,7 @@ import { place, type Place } from "../places.ts";
 import { SPOTS } from "../styx.ts";
 import { colorOf, GAIN, type Direct } from "./act.ts";
 
-const { roll: ENTER, leave: LEAVE } = DUEL;
-/** How long a pair of dice tumbles, in milliseconds. They show for the rest of the roll. */
-const TUMBLE = 450;
+const { roll: ENTER, tumble: TUMBLE, leave: LEAVE } = DUEL;
 /** From the wind-up to the blow. */
 const WIND = 180;
 
@@ -42,7 +40,7 @@ export const duel: Direct<"duel"> = (cast, { event, before, after }) => {
   const total = eventMs(event);
   const strike = blowAt(event) - WIND;
   cast.camera.shot = closeOn(middle, 0.8);
-  // anyone else on the space steps back
+  // anyone else on the space steps back until the two walk off
   cast.stand = (seat) => {
     const spot = place(before, seat);
     if (before.players[seat].at !== space || before.shades.includes(seat)) return spot;
@@ -60,8 +58,9 @@ export const duel: Direct<"duel"> = (cast, { event, before, after }) => {
       if (ms >= strike + WIND) cast.dice[which].root.visible = false;
       else if (ms > ENTER) roll(cast, fighter, which, { ms: ms - ENTER, rolls });
     }
+    if (at(total - LEAVE)) cast.stand = (seat) => place(after, seat);
     for (const n of rolls.keys()) {
-      if (!at(ENTER + n * PACE.tie + TUMBLE)) continue;
+      if (!at(landsAt(n))) continue;
       cast.jolts.shake(0.3);
       for (const { seat, bonus: extra } of fighters) {
         if (extra > 0) cast.words.say(`+${extra}`, cast.over(seat, 3.8), GAIN);

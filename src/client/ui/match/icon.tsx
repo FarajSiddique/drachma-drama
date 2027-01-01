@@ -47,11 +47,12 @@ const PIPS: Record<number, readonly (readonly [number, number])[]> = {
     [72, 76],
   ],
 };
-export function Die({ value }: { value: number }) {
+/** Null is a die that has not landed. */
+export function Die({ value }: { value: number | null }) {
   return (
-    <svg class="die" viewBox="0 0 100 100" role="img" aria-label={String(value)}>
+    <svg class="die" viewBox="0 0 100 100" role="img" aria-label={value === null ? "Rolling" : String(value)}>
       <rect x="4" y="4" width="92" height="92" rx="16" />
-      {PIPS[value]?.map(([x, y]) => (
+      {PIPS[value ?? 0]?.map(([x, y]) => (
         <circle key={`${x} ${y}`} cx={x} cy={y} r={value === 1 ? 14 : 9} class={value === 1 ? "one" : ""} />
       ))}
     </svg>

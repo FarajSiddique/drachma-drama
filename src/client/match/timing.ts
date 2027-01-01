@@ -9,11 +9,15 @@ type Duel = Extract<MatchEvent, { kind: "duel" }>;
 export const DUEL = {
   /** Both have taken their places, and the first dice go up. */
   roll: 450,
+  /** How long a pair of dice tumbles. They show for the rest of the roll. */
+  tumble: 450,
   /** From the last dice landing to the blow. */
   blow: 330,
   /** They walk off this long before it is over. */
   leave: 450,
 } as const;
+/** When pair `n` of the dice lands, counted from 0. */
+export const landsAt = (n: number): number => DUEL.roll + n * PACE.tie + DUEL.tumble;
 /** When the winner strikes. Nothing may say who wins before this. */
 export const blowAt = ({ rolls }: Duel): number => DUEL.roll + rolls.length * PACE.tie + DUEL.blow;
 

@@ -18,6 +18,8 @@ beforeAll(loadModels);
 const QUIET: Voice = { say: () => {}, label: () => {} };
 const STILL: Jolts = { shake: () => {}, flash: () => {} };
 
+type Duel = Extract<MatchEvent, { kind: "duel" }>;
+
 /** Few enough that a slow computer would draw as many. */
 const PICTURES = 15;
 /** Too small to see as a jump. A space is about 3 wide. */
@@ -40,10 +42,14 @@ function jumps(cast: Cast, director: Director, before: MatchState, event: MatchE
   });
 }
 
+/** Whether someone who is not in the duel stands where it happens. */
+const isWatched = ({ players, shades }: MatchState, { challenger, owner }: Duel): boolean =>
+  SEATS.some((s) => s !== challenger && s !== owner && !shades.includes(s) && players[s].at === players[challenger].at);
+
 test("every animation of a whole match ends where the next one starts", () => {
   const seen = new Set<string>();
   const problems: string[] = [];
-  for (const seed of [1, 2, 3, 4]) {
+  for (const seed of [1, 2, 3, 13]) {
     const { start, steps } = playBots(seeded(seed));
     const cast = new Cast(start, new PerspectiveCamera(), QUIET, STILL);
     const director = new Director(cast);
@@ -52,6 +58,7 @@ test("every animation of a whole match ends where the next one starts", () => {
     for (const event of steps.flat()) {
       if (eventMs(event) > 0) {
         seen.add(event.kind === "paid" ? event.why : event.kind);
+        if (event.kind === "duel" && isWatched(match, event)) seen.add("watched duel");
         problems.push(...jumps(cast, director, match, event));
       }
       match = applyEvent(match, event);
@@ -62,7 +69,17 @@ test("every animation of a whole match ends where the next one starts", () => {
   }
   expect(problems).toEqual([]);
   expect([...seen]).toEqual(
-    expect.arrayContaining(["moved", "claimed", "duel", "eliminated", "handedOver", "thief", "swapped", "waiting"]),
+    expect.arrayContaining([
+      "moved",
+      "claimed",
+      "duel",
+      "watched duel",
+      "eliminated",
+      "handedOver",
+      "thief",
+      "swapped",
+      "waiting",
+    ]),
   );
 }, 60_000);
 
