@@ -36,6 +36,7 @@ export class Arena implements View {
   private controls: Controls | null = null;
   private session: Session | null = null;
   private kind: RoundView["kind"] | null = null;
+  private mayCheer = false;
 
   constructor(screen: Screen, parent: HTMLElement, me: Seat, send: (input: Input & { seq: number }) => boolean) {
     this.me = me;
@@ -63,6 +64,11 @@ export class Arena implements View {
   /** What to call each hero, by seat. */
   setNames(names: readonly string[]): void {
     this.labels.setNames(names);
+  }
+
+  /** Whether the winner cheers yet. The message that names them comes before the results may show. */
+  letCheer(on: boolean): void {
+    this.mayCheer = on;
   }
 
   /** Every message about the round, in order. Null when there is no round, or after losing the connection. */
@@ -101,7 +107,7 @@ export class Arena implements View {
     this.attacks.frame(attacks, tick, dt, this.effects, this.stage);
     for (const { seat, actor } of this.actors) {
       const drawn = heroes[seat];
-      if (drawn) actor.frame(drawn, { dt, time, cheers: winner === seat }, this.effects);
+      if (drawn) actor.frame(drawn, { dt, time, cheers: this.mayCheer && winner === seat }, this.effects);
     }
     for (const event of events) this.hit(event, heroes);
     this.labels.frame(

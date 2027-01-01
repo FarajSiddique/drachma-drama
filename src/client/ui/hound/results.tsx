@@ -5,21 +5,16 @@ import { HEROES, type Seat } from "../../../shared/heroes.ts";
 import type { HoundPlace } from "../../../shared/minigames/hound/state.ts";
 import { isMe, list, nameOf, who, whom } from "../../match/people.ts";
 import type { Playing } from "../../match/playback.ts";
-import { round } from "../../net/room.ts";
 import { Face } from "../match/icon.tsx";
 import { useReached } from "../match/reached.ts";
-
-/** The arena stays clear for a second first. */
-const HOLD_MS = 1000;
+import { told } from "./told.ts";
 
 /** Who came where. It closes by itself as the fire comes to take the arena away. */
 export function HoundResults({ match, playing }: { match: MatchState; playing: Playing }) {
-  const total = eventMs(playing.event);
-  const opened = useReached(playing, HOLD_MS / total);
-  const closed = useReached(playing, PACE.minigameResults / total);
-  const places = round.value?.kind === "over" ? round.value.places : [];
+  const closed = useReached(playing, PACE.minigameResults / eventMs(playing.event));
+  const places = told.value?.kind === "over" ? told.value.places : [];
   const [first] = places;
-  if (!opened || closed || !first) return null;
+  if (closed || !first) return null;
   return (
     <div class="card verdict" role="region" aria-label="Results" style={{ "--c": HEROES[first.seat].color }}>
       <h2>{isMe(first.seat) ? "You win" : `${nameOf(first.seat)} wins`}</h2>

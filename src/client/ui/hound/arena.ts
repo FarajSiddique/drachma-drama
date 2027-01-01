@@ -7,6 +7,7 @@ import { who } from "../../match/people.ts";
 import { send } from "../../net/connection.ts";
 import { mySeat, round } from "../../net/room.ts";
 import { retry } from "../../scene/loading.ts";
+import { resultsOpen } from "./told.ts";
 
 /**
  * Builds the arena while the board is still on screen, and swaps the two when `on` changes. False until there is one,
@@ -38,6 +39,7 @@ export function useArena(board: Board | null, on: boolean): boolean {
   // not as a prop, because a component can skip a message when two arrive together
   useEffect(() => (arena ? effect(() => arena.receive(round.value)) : undefined), [arena]);
   useEffect(() => (arena ? effect(() => arena.setNames(SEATS.map(who))) : undefined), [arena]);
+  useEffect(() => (arena ? effect(() => arena.letCheer(resultsOpen.value)) : undefined), [arena]);
 
   useLayoutEffect(() => {
     if (!board || !arena || !on) return;
