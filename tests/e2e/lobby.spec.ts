@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { NAMES } from "../../src/shared/names.ts";
+import { takePicture } from "./picture.ts";
 
 const sea = NAMES.boards.sea.name;
 
@@ -17,7 +18,7 @@ test("four friends join a room, and one drops out and returns", async ({ browser
   await ada.goto("/");
   await expect(ada.getByRole("button", { name: "Create a room" })).toBeDisabled();
   await ada.getByLabel("Your name").fill("Ada");
-  await ada.screenshot({ path: info.outputPath("1-home.png") });
+  await takePicture(ada, info, "1-home");
   await ada.getByRole("button", { name: "Create a room" }).click();
   await expect(ada).toHaveURL(/\/r\/[A-Z]{5}$/);
   const code = ada.url().slice(-5);
@@ -46,13 +47,13 @@ test("four friends join a room, and one drops out and returns", async ({ browser
   await expect(ada.getByRole("radio", { name: sea })).toBeDisabled();
   await expect(ada.getByRole("button", { name: "Start the match" })).toBeVisible();
   await expect(ben.getByRole("button", { name: "Start the match" })).toBeHidden();
-  await ada.screenshot({ path: info.outputPath("2-full-lobby.png") });
+  await takePicture(ada, info, "2-full-lobby");
 
   await dev.close();
   await expect(ada.getByText("away")).toBeVisible();
   await ada.getByRole("button", { name: `Play as ${NAMES.heroes.moon.name}` }).click();
   await expect(ben.getByRole("listitem").nth(3)).toContainText("Ada");
-  await ben.screenshot({ path: info.outputPath("3-player-away.png") });
+  await takePicture(ben, info, "3-player-away");
 
   await ben.reload();
   await expect(ben.getByRole("listitem").nth(1)).toContainText("you");

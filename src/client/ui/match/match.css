@@ -480,6 +480,9 @@
   translate: -50% -50%;
   animation: rise 0.2s ease-out;
 }
+.spotlight.late {
+  animation: rise 0.2s 0.6s ease-out backwards;
+}
 .match .spotlight.card {
   display: grid;
   justify-items: center;

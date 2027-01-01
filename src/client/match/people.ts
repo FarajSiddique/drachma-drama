@@ -16,3 +16,7 @@ export const possessive = (name: string): string => (name.endsWith("s") ? `${nam
 export const whose = (seat: Seat): string => (isMe(seat) ? "your" : possessive(nameOf(seat)));
 
 export const portrait = (seat: Seat): string => `/heroes/${HEROES[seat].id}.webp`;
+
+/** "Ada", "Ada and Ben" or "Ada, Ben and Cleo". */
+export const list = (names: readonly string[]): string =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;

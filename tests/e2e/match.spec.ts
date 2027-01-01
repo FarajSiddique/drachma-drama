@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { takePicture } from "./picture.ts";
 
 /** Two friends in one room, with bots in the other two seats, and the match started. */
 async function startMatch(browser: Browser, errors: string[]): Promise<[Page, Page]> {
@@ -23,6 +24,23 @@ async function startMatch(browser: Browser, errors: string[]): Promise<[Page, Pa
   return [ada, ben];
 }
 const roll = (page: Page) => page.getByRole("button", { name: /^Roll/ });
+const getReady = (page: Page) => page.getByRole("button", { name: /^Ready/ });
+
+/**
+ * Waits until one of these players has to roll, and returns them. The match then holds still for 45 seconds. A bot can
+ * land on a minigame before that, which takes over the screen.
+ */
+async function whoRolls(...pages: Page[]): Promise<Page> {
+  for (;;) {
+    for (const page of pages) {
+      if (await roll(page).isVisible()) return page;
+      // it may close between looking and clicking
+      const ready = getReady(page);
+      if (await ready.isVisible()) await ready.dispatchEvent("click", {}, { timeout: 2000 }).catch(() => null);
+    }
+    await pages[0]?.waitForTimeout(100);
+  }
+}
 const money = (page: Page) => page.locator(".player-card .money").allTextContents();
 
 const inRoundTwo = async (page: Page): Promise<boolean> => page.getByText("Round 2 of 10").isVisible();
@@ -30,7 +48,7 @@ const inRoundTwo = async (page: Page): Promise<boolean> => page.getByText("Round
 /** Answers whatever this player is asked, the cheap way, until `done`. */
 async function playUntil(page: Page, done: (page: Page) => Promise<boolean>): Promise<void> {
   while (!(await done(page))) {
-    const button = roll(page).or(page.locator("section.card:not(.watching) .option").last()).first();
+    const button = roll(page).or(getReady(page)).or(page.locator("section.card:not(.watching) .option").last()).first();
     // it may close between looking and clicking
     if (await button.isVisible()) await button.click({ timeout: 2000 }).catch(() => null);
     await page.waitForTimeout(100);
@@ -47,9 +65,8 @@ test("two friends and two bots play, watch each other, reload and end the match"
   await expect(ben.getByRole("button", { name: "End match" })).toBeHidden();
 
   // the first person to be up rolls, and the other watches with nothing to click
-  const isUp = async (page: Page): Promise<boolean> => roll(page).isVisible();
-  await expect.poll(async () => (await isUp(ada)) || (await isUp(ben)), { timeout: 60_000 }).toBe(true);
-  const [first, other] = (await isUp(ada)) ? [ada, ben] : [ben, ada];
+  const first = await whoRolls(ada, ben);
+  const other = first === ada ? ben : ada;
   await expect(first).toHaveTitle("Your turn");
   await expect(roll(other)).toBeHidden();
   await expect(other.getByRole("timer")).toBeVisible();
@@ -58,8 +75,9 @@ test("two friends and two bots play, watch each other, reload and end the match"
   await expect(other.locator(".feed")).toContainText(first === ada ? "Ada rolled" : "Ben rolled");
 
   await Promise.all([ada, ben].map((page) => playUntil(page, inRoundTwo)));
+  await whoRolls(ada, ben);
   await expect.poll(async () => JSON.stringify(await money(ada))).toBe(JSON.stringify(await money(ben)));
-  await ada.screenshot({ path: info.outputPath("1-round-two.png") });
+  await takePicture(ada, info, "1-round-two");
 
   // a reload lands in the same match
   await ben.reload();
@@ -82,18 +100,18 @@ test("two friends and two bots play, watch each other, reload and end the match"
 });
 
 test("the board can be seen whole, and Space still rolls after switching", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   await page.setViewportSize({ width: 512, height: 320 });
   await page.goto("/");
   await page.getByLabel("Your name").fill("Ada");
   await page.getByRole("button", { name: /Create a room/ }).click();
   await page.getByRole("button", { name: "Start the match" }).click();
   await expect(page.locator(".board canvas")).toBeVisible({ timeout: 30_000 });
+  await whoRolls(page);
   await expect(page.locator(".portraits")).toHaveCSS("opacity", "0");
   const whole = page.getByRole("button", { name: "Whole board" });
   await whole.click();
   await expect(page.locator(".portraits")).toHaveCSS("opacity", "1", { timeout: 15_000 });
-  await expect(roll(page)).toBeVisible({ timeout: 60_000 });
   await page.keyboard.press("Space");
   await expect(page.locator(".feed")).toContainText("You rolled", { timeout: 15_000 });
   await expect(whole).toHaveAttribute("aria-pressed", "true");

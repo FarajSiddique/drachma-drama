@@ -58,7 +58,8 @@ export function Players({ match, view, active, closesAt }: Props) {
   );
 }
 
-function tag(view: RoomView, seat: Seat): string {
+/** Who is really playing a hero, when it is not simply that person. */
+export function tag(view: RoomView, seat: Seat): string {
   const player = view.players[seat];
   if (!player) return "bot";
   if (player.covered) return "bot playing";

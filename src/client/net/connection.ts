@@ -61,8 +61,6 @@ function receive(message: ServerMessage, tokenKey: string): void {
       playNext(message, mySeat.value);
       break;
     case "round":
-      // Until the arena is drawn there is nothing to get ready for. Bots play, because no input is sent.
-      if (message.round.kind === "ready" && round.value?.kind !== "ready") send({ type: "ready" });
       round.value = message.round;
       break;
   }

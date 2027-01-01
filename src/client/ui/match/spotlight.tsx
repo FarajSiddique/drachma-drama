@@ -1,9 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
 import type { MatchEvent } from "../../../shared/board/events.ts";
 import type { FateId, MatchState, Phase } from "../../../shared/board/match.ts";
-import { ECONOMY } from "../../../shared/board/economy.ts";
-import { eventMs, PACE } from "../../../shared/board/pace.ts";
-import { HEROES, SEATS, type Seat } from "../../../shared/heroes.ts";
+import { PACE } from "../../../shared/board/pace.ts";
+import { HEROES, type Seat } from "../../../shared/heroes.ts";
 import { NAMES } from "../../../shared/names.ts";
 import { FATE_TEXT } from "../../match/cards.ts";
 import { countedBy, finalCount } from "../../match/count.ts";
@@ -11,11 +10,10 @@ import { SPACE_MARKS } from "../../match/icons.ts";
 import { isMe, nameOf, who } from "../../match/people.ts";
 import type { Playing } from "../../match/playback.ts";
 import { toldAt } from "../../match/timing.ts";
-import { round } from "../../net/room.ts";
 import { Die, Face, Icon } from "./icon.tsx";
+import { useReached } from "./reached.ts";
 
 type DuelEvent = Extract<MatchEvent, { kind: "duel" }>;
-type Ended = Extract<MatchEvent, { kind: "minigameEnded" }>;
 
 interface Props {
   playing: Playing | null;
@@ -32,8 +30,6 @@ export function Spotlight({ playing, match, drawn }: Props) {
   switch (event.kind) {
     case "fate":
       return <Fate card={event.card} />;
-    case "minigameEnded":
-      return <Prizes event={event} match={match} playing={playing} />;
     case "waiting":
       return <Next phase={event.phase} {...{ playing, match, told }} />;
     case "rolled":
@@ -47,17 +43,6 @@ export function Spotlight({ playing, match, drawn }: Props) {
     default:
       return null;
   }
-}
-
-/** True once this much of what is playing has been shown, from 0 to 1. */
-function useReached(playing: Playing | null, share: number): boolean {
-  const [reached, setReached] = useState<Playing | null>(null);
-  useEffect(() => {
-    if (!playing) return;
-    const timer = setTimeout(() => setReached(playing), playing.startedAt + playing.ms * share - performance.now());
-    return () => clearTimeout(timer);
-  }, [playing, share]);
-  return playing !== null && reached === playing;
 }
 
 const Dice = ({ roll: { dice, bonus } }: { roll: Extract<MatchEvent, { kind: "rolled" }> }) => (
@@ -141,63 +126,16 @@ function Count({ match, standings, playing }: { match: MatchState; standings: re
   );
 }
 
-/** Closes as the fire comes to take the arena away. */
-function Prizes({ event, match, playing }: { event: Ended; match: MatchState; playing: Playing }) {
-  const closed = useReached(playing, PACE.minigameResults / eventMs(event));
-  if (closed) return null;
-  return (
-    <div class="spotlight card" style={{ "--c": "#fff1d8" }}>
-      <h2>{NAMES.minigames[event.id]}</h2>
-      <ol class="places">
-        {event.ranking.map((seat, place) => (
-          <li key={seat} style={{ "--c": HEROES[seat].color }}>
-            <em>{place + 1}</em>
-            <Face seat={seat} />
-            <b>{who(seat)}</b>
-            <strong>
-              {match.shades.includes(seat)
-                ? place === 0
-                  ? "Gives it away"
-                  : "Shade"
-                : `+${ECONOMY.minigamePrizes[place] ?? 0}`}
-            </strong>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
+/** Only while the arena has nothing to show yet. It waits a moment, because the round usually starts at once. */
 const Intro = ({ name }: { name: string }) => (
-  <div class="spotlight card" style={{ "--c": "#fff1d8" }}>
+  <div class="spotlight card late" style={{ "--c": "#fff1d8" }}>
     <div class="sigil">
       <Icon glyph="wreath" />
     </div>
     <h2>{name}</h2>
-    <Hearts />
+    <p>Everyone plays.</p>
   </div>
 );
-
-/** Stands in for the arena until it is drawn. */
-function Hearts() {
-  const now = round.value;
-  if (now?.kind !== "countdown" && now?.kind !== "playing") return <p>Everyone plays.</p>;
-  return (
-    <>
-      <p>Bots play this one for everyone, until the arena is drawn.</p>
-      <ol class="places">
-        {SEATS.map((seat) => (
-          <li key={seat} style={{ "--c": HEROES[seat].color }}>
-            <em />
-            <Face seat={seat} />
-            <b>{who(seat)}</b>
-            <strong>{"♥".repeat(now.state.fighters[seat].hearts) || "Out"}</strong>
-          </li>
-        ))}
-      </ol>
-    </>
-  );
-}
 
 /** For browsers without 3D. It keeps quiet about who wins until `told`. */
 function Duel({ duel, told }: { duel: DuelEvent; told: boolean }) {

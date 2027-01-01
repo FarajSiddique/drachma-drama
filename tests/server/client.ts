@@ -93,13 +93,20 @@ export function controlTime(): void {
   vi.spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms = 0) =>
     realTimeout(run, ms / clock.rate)) as typeof setTimeout);
 }
-/** Runs the room's clock and timers this many times faster, so a minigame takes seconds. Every tick still happens. */
+/**
+ * Runs the room's clock and timers this many times faster, so a minigame takes seconds. Every tick still happens.
+ * A slow computer's delays grow as much, so measure how long the room waits at normal speed.
+ */
 export function setSpeed(rate: number): void {
   clock = { real: realNow(), game: gameNow(), rate };
 }
+/** Moves the clock forward. Timers already set still wait as long as they were going to. */
+export function jump(ms: number): void {
+  clock.game += ms;
+}
 /** Moves the clock forward and wakes the room, as its alarm would. */
 export async function skip(code: string, ms: number): Promise<void> {
-  clock.game += ms;
+  jump(ms);
   await runDurableObjectAlarm(exports.Room.getByName(code));
 }
 /** Moves the clock to whatever the room is waiting for. Returns how long that was. */

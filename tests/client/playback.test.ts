@@ -2,14 +2,15 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { MatchEvent } from "../../src/shared/board/events.ts";
 import type { MatchState } from "../../src/shared/board/match.ts";
 import { eventMs, PACE, playedMs } from "../../src/shared/board/pace.ts";
-import { createMatch, play } from "../../src/shared/board/rules.ts";
+import { createMatch, finishMinigame, play } from "../../src/shared/board/rules.ts";
 import type { Choice, ServerMessage } from "../../src/shared/protocol.ts";
+import { inArena } from "../../src/client/ui/hound/standing.ts";
 
 type Played = Extract<ServerMessage, { type: "played" }>;
 
 const page = { hidden: false, addEventListener: vi.fn<(type: string, run: () => void) => void>() };
 vi.stubGlobal("document", page);
-const { feed, jumpTo, open, pick, playNext, shown } = await import("../../src/client/match/playback.ts");
+const { feed, jumpTo, open, pick, playNext, shown, stage } = await import("../../src/client/match/playback.ts");
 
 /** Seat 0 rolls 1 and 1, stops at the second shrine and claims it. */
 const start = createMatch("styx", () => 0);
@@ -99,4 +100,21 @@ test("reconnecting part way through drops the rest of the animation", async () =
   jumpTo({ match: claimed.match, step: 2, clock: { opensIn: 0, closesIn: PACE.choice } });
   await vi.advanceTimersByTimeAsync(rollMs);
   expect(now()).toEqual({ at: 2, money: 330, open: 2 });
+});
+
+test("the arena stays for its results, and is gone before the prizes land on the board", async () => {
+  const before: MatchState = { ...start, phase: { kind: "minigame", id: "hound" } };
+  const { match, events } = finishMinigame(before, [2, 0, 3, 1], () => 0)!;
+  const over = { kind: "over", places: [] } as const;
+  jumpTo({ match: before, step: 1, clock: { opensIn: 0, closesIn: 0 } });
+  // the round's last message arrives just before the results
+  expect(inArena(over, stage.value)).toBe(true);
+  const opensIn = playedMs(null, events);
+  playNext({ type: "played", match, events, choice: null, step: 2, clock: { opensIn, closesIn: opensIn } }, 0);
+  await vi.advanceTimersByTimeAsync(eventMs(events[0]!) - 50);
+  expect(inArena(over, stage.value)).toBe(true);
+  await vi.advanceTimersByTimeAsync(100);
+  expect(shown.value?.phase.kind).toBe("minigame");
+  expect(stage.value?.event.kind).toBe("paid");
+  expect(inArena(over, stage.value)).toBe(false);
 });

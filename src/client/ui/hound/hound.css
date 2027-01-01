@@ -1,0 +1,253 @@
+/* Over the arena. Sizes are in em, like the rest of match.css. */
+.in-arena .menu {
+  top: auto;
+  bottom: 1.1em;
+}
+.in-arena canvas {
+  cursor: crosshair;
+}
+
+/* Along the top, where nobody walks */
+.fighters {
+  position: absolute;
+  z-index: 3;
+  inset: 1em 1.4em auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr 6em 1fr 1fr;
+  gap: 0.8em;
+  align-items: start;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.fighter {
+  display: grid;
+  grid-template: auto auto / 3.2em 1fr;
+  column-gap: 0.7em;
+  align-content: center;
+  width: 100%;
+  max-width: 15em;
+  padding: 0.35em;
+}
+.fighter:nth-child(n + 4) {
+  justify-self: end;
+}
+.fighter .face {
+  grid-row: 1 / 3;
+  width: 3.2em;
+  height: 3.2em;
+}
+.fighter b {
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fighter small {
+  margin-left: 0.45em;
+  font-size: 0.8em;
+  font-weight: 400;
+  color: #ffcf7a;
+}
+.fighter .hearts {
+  font-size: 1.25em;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+}
+.fighter .hearts i {
+  opacity: 0.22;
+}
+.fighter.mine {
+  --edge: var(--c);
+  --fill: color-mix(in oklab, var(--c) 24%, var(--panel));
+}
+.fighter.gone .face {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.timer {
+  font: 3.6em/1 "Caesar Dressing";
+  text-align: center;
+  color: var(--gold);
+  text-shadow:
+    0 0 0.2em #000,
+    0 0.06em 0 #000;
+}
+
+.count {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 13em "Caesar Dressing";
+  color: var(--bone);
+  text-shadow:
+    0 0 0.12em var(--ink),
+    0 0.04em 0 var(--ink),
+    0 0 0.3em var(--accent);
+  pointer-events: none;
+  animation: slam 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+/* Over the hound, because by now everyone is moving */
+.count.fight {
+  place-items: start center;
+  padding-top: 0.75em;
+  font-size: 9em;
+}
+@keyframes slam {
+  from {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+.notice-bar {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 1.2em;
+  translate: -50% 0;
+  padding: 0.4em 1em;
+  background: rgb(15 7 22 / 0.9);
+}
+
+/* Over the hound, so that the heroes at the front stay in view */
+.match .ready {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 6.4em;
+  translate: -50% 0;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 2.4em;
+  width: 54em;
+  padding: 1.3em 1.7em 1.4em;
+  --c: var(--gold);
+}
+.ready > .clock {
+  right: 1.1em;
+  top: 1.1em;
+}
+.ready h2 + p {
+  margin-top: 0.4em;
+}
+.ready .big {
+  width: auto;
+}
+.ready .waiting {
+  margin-top: 1.2em;
+  font-weight: 600;
+  color: var(--gold);
+}
+.match .keys {
+  grid-template-columns: 1fr;
+  display: grid;
+  gap: 0;
+  align-content: center;
+  margin: 0;
+}
+.match .keys dt {
+  color: var(--bone);
+}
+.match .keys dt:not(:first-child) {
+  margin-top: 0.7em;
+}
+.match .keys kbd {
+  margin-right: 0.25em;
+  padding: 0.05em 0.55em;
+  font-size: 0.95em;
+}
+.match .keys dd {
+  margin-top: 0.15em;
+  font-size: 1em;
+  font-weight: 400;
+  color: var(--dim);
+}
+
+.match .verdict {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: 34em;
+  animation: rise 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.match .verdict h2 {
+  font-size: 3em;
+}
+.verdict .places li {
+  grid-template-columns: 1.4em 2.6em 1fr auto minmax(3.4em, auto);
+}
+.verdict .places span {
+  color: var(--dim);
+}
+.verdict .places strong {
+  text-align: right;
+}
+
+/* Names and words over the heroes. Each one is a point, and its text hangs around it. */
+.arena-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.arena-labels > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  margin-left: -20em;
+  min-width: 40em;
+  text-align: center;
+  font-style: normal;
+  white-space: nowrap;
+}
+.arena-labels > [hidden] {
+  display: none;
+}
+.arena-labels b {
+  margin-top: -1.4em;
+  font-size: 0.95em;
+  font-weight: 600;
+  color: color-mix(in oklab, var(--c) 55%, var(--bone));
+  opacity: 0.75;
+  text-shadow:
+    0 0 0.25em #000,
+    0 0 0.25em #000;
+}
+.arena-labels b.yours {
+  z-index: 1;
+  margin-top: -1.15em;
+  font: 1.9em "Caesar Dressing";
+  color: var(--bone);
+  opacity: 1;
+}
+.arena-labels span {
+  display: inline-block;
+  font: 1.7em "Caesar Dressing";
+  color: var(--c);
+  text-shadow:
+    0 0 0.2em #000,
+    0 0.06em 0 #000;
+  animation: float 0.9s ease-out both;
+}
+@keyframes float {
+  from {
+    transform: translateY(0);
+    scale: 1.5;
+  }
+  20% {
+    scale: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-2.4em);
+  }
+}

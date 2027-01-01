@@ -66,6 +66,14 @@ export class Stage {
     this.bloom.enabled = glow;
   }
 
+  /** Builds the shaders of everything in the scene, also what is hidden, so nothing stutters when it first shows. */
+  warmUp(): void {
+    // they depend on what is drawn into, and that is never the page itself
+    this.renderer.setRenderTarget(this.composer.renderTarget1);
+    this.renderer.compile(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
+  }
+
   /** Shakes the picture for a moment: 0.4 is a nudge, 1.2 is a hard hit. Never with reduced motion. */
   shake(strength: number): void {
     if (!calm.matches) this.shaking = Math.max(this.shaking, strength);
