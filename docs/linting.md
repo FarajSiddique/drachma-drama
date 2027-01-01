@@ -7,6 +7,7 @@
 | `oxlint.config.ts`       | General mistakes, type-aware checks, size limits, and which folder may import what | `lint/canary/`                    |
 | `lint/ast-grep/rules/`   | Mistakes specific to this game                                                     | `lint/ast-grep/tests/` and canary |
 | `tests/shared/*.test.ts` | Facts about the whole repo, such as names only being in `names.ts`                 |                                   |
+| `.githooks/pre-commit`   | All of the above except the canary, and the tests that take a second or two        |                                   |
 | `.githooks/pre-push`     | Room tests still pass on a slow computer. Stops a push, not a commit               |                                   |
 | `CODING_STANDARDS.md`    | Judgment calls. Nothing fails, a reviewer has to notice.                           |                                   |
 
@@ -15,6 +16,10 @@
 A failing check stops the commit and says what to write instead:
 
 ![A commit stopped because a server timer waits a fraction of a millisecond](commit-stopped.webp)
+
+So does a unit test that fails:
+
+![A commit stopped because a test file spells out three display names](commit-stopped-test.webp)
 
 A push that changes the room tests runs them as if the computer were slow:
 

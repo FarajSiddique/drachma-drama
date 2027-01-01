@@ -1,3 +1,5 @@
 #!/bin/sh
 # The same command CI runs. `npm run fix` repairs formatting and the simple lint errors.
 npm run --silent check || { echo "Commit stopped. Try: npm run fix"; exit 1; }
+# Only the tests that take a second or two. CI runs them all.
+out=$(npm run --silent test:quick 2>&1) || { echo "$out"; echo "Commit stopped. A unit test fails. To see it again: npm run test:quick"; exit 1; }
