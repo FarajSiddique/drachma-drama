@@ -4,17 +4,18 @@
 
 ## The room sets the pace
 
-The rules settle a turn instantly, but showing it takes seconds. `src/shared/board/pace.ts` says how long each event takes to show. The room adds that up before a bot acts, a player's 45 seconds start or a minigame begins. Every screen plays events for the same time.
+The rules settle a turn instantly, but showing it takes seconds. `src/shared/board/pace.ts` says how long each event takes to show. The room adds that up before a bot acts, a player's clock starts or a minigame begins. Every screen plays events for the same time.
 
 The room never waits for a browser to say it is done, because one frozen laptop would hold up everyone. A screen that falls behind plays at double speed. More than 8 seconds behind, or in a hidden tab, it goes straight to the present.
 
-A bot rolls after half a second and thinks for 1.5 seconds on a card. Any pick lights up for a second before it happens, so watchers see what was chosen.
+A bot rolls after half a second and thinks for 1.5 seconds on a card. Any pick lights up for a second before it happens, so watchers see what was chosen. A trade takes longer to read, so a bot takes 2 seconds to answer one, and the answer stays up for 2 more.
 
 ## What is sent
 
 After each action the room sends the choice, its events and the whole match after them. The match is a few KB, so a screen can never stay wrong for long. Someone who joins or reloads gets the match as it is now, with no replay.
 
 - Everything in a match is public. Only seat tokens stay on the server.
+- While a player builds a trade, only the fact that they are building is sent. A draft is not part of the match.
 - Times are sent as "milliseconds from now", because no two computers agree on the time.
 - Every choice has a number, and an action names the one it answers. A double click or a late click does nothing.
 
@@ -29,8 +30,8 @@ People go by their own names, with their hero's portrait and color. A bot in an 
 ## Who is playing
 
 - The host can start at any time, even alone. Seats lock until the match is over.
-- **Idle:** after 45 seconds a bot makes that one choice.
-- **Dropped:** a bot covers after 10 seconds, until they return. In a minigame it is 1 second.
+- **Idle:** after 45 seconds a bot makes that one choice. An offer to trade is declined after 30 ([decision 4](0004-trading.md)).
+- **Dropped:** a bot covers after 10 seconds, until they return. In a minigame it is 1 second. An offer waiting for them stays open for its full 30 seconds.
 - **Left:** a bot covers at once. The same browser can still come back.
 - **Everyone gone:** the match pauses, and resumes with a full 45 seconds. The room is deleted after 6 hours.
 - The host can end the match, which sends everyone to the lobby with no winner. After the results the same button starts a rematch. A match does not end just because every person is a shade, since shades still matter. It does end when one player is left (decision 3).

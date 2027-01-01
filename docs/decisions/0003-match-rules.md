@@ -9,6 +9,7 @@
 
 ## On a turn
 
+- Before rolling, you may offer one rival a trade ([decision 4](0004-trading.md)).
 - Roll two dice and move. Reaching the gate pays, whether you stop there or walk past. Doubles do nothing special.
 - **Unclaimed shrine:** claim it or leave it. There is no auction.
 - **Your own shrine:** raise it to a temple. You can only do this by landing there again.
@@ -43,7 +44,7 @@ A minigame's result goes in through `finishMinigame`, not an action, so a player
 
 ## Bots
 
-One skill level, and they treat people and bots the same. They rob whoever is winning and give a shade's prize to the poorest. The same bot covers a player who drops or runs out of time.
+One skill level, and they treat people and bots the same. They rob whoever is winning and give a shade's prize to the poorest. The same bot covers a player who drops or runs out of time, except that it never trades for them ([decision 4](0004-trading.md)).
 
 ## Numbers
 
@@ -51,11 +52,11 @@ They all live in `src/shared/board/economy.ts`. `npm run sim` plays 20,000 match
 
 | Toll growth per round | Matches with an elimination | Someone out by round 5 |
 | --------------------- | --------------------------- | ---------------------- |
-| 20% (now)             | 50%                         | 9%                     |
-| 30%                   | 62%                         | 14%                    |
+| 20% (now)             | 52%                         | 9%                     |
+| 30%                   | 63%                         | 14%                    |
 | 40%                   | 71%                         | 18%                    |
 
-Kept at 20% until trading is in, because full sets will be easier to get and real players may duel more than bots do.
+Trading barely moves these: at 20% it was 50% without it. Kept at 20%, because real players may trade and duel more than bots do.
 
 ![What the simulation prints](../sim.webp)
 
